@@ -113,7 +113,7 @@
     <string name="about_developer">Made by</string>
     <string name="about_developer_name" translatable="false">Anmol Verma</string>
     <string name="about_email">Email</string>
-    <string name="about_email_address" translatable="false">verma.anmol@proton.me</string>
+    <string name="about_email_address" translatable="false">anmolatrox@proton.me</string>
     <string name="about_github">GitHub</string>
     <string name="about_github_url" translatable="false">https://github.com/avxway</string>
     <string name="no_email_app">No email app found</string>

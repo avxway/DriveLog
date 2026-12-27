@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#FF000000</color>
+    <!-- The background of the light theme in ui/theme/Look.kt. -->
+    <color name="window_background_light">#FFEFF3F1</color>
+    <!-- Changes with the system setting; see values-night. -->
+    <color name="window_background_system">@color/window_background_light</color>
+    <color name="launcher_background">#FF0B1210</color>
+</resources>

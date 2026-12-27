@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DriveLog" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/window_background</item>
+    </style>
+
+    <!-- Only for the splash screen; see MainActivity. -->
+    <style name="Theme.DriveLog.Light">
+        <item name="android:windowSplashScreenBackground">@color/window_background_light</item>
+    </style>
+    <style name="Theme.DriveLog.System">
+        <item name="android:windowSplashScreenBackground">@color/window_background_system</item>
+    </style>
+</resources>

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DriveLog</string>
+
+    <string name="tab_record">Record</string>
+    <string name="tab_history">History</string>
+    <string name="tab_stats">Stats</string>
+    <string name="tab_settings">Settings</string>
+    <string name="back">Back</string>
+
+    <string name="trip_title_morning">Morning Drive</string>
+    <string name="trip_title_afternoon">Afternoon Drive</string>
+    <string name="trip_title_evening">Evening Drive</string>
+    <string name="trip_title_night">Night Drive</string>
+
+    <string name="start">Start</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop">Stop</string>
+    <string name="cancel">Cancel</string>
+    <string name="distance">Distance</string>
+    <string name="elapsed_time">Time</string>
+    <string name="moving_time">Moving</string>
+    <string name="keep_screen_on">Keep screen on</string>
+    <string name="keep_screen_on_detail">While a trip is being recorded on the Record screen</string>
+    <string name="no_speed">–</string>
+    <string name="ready_to_record">Ready to record</string>
+    <string name="trip_not_saved">The trip could not be saved. Check the free storage.</string>
+    <string name="stop_title">Stop recording?</string>
+    <string name="stop_body">The trip will be saved to your history. A trip without any GPS signal is not kept.</string>
+    <string name="keep_recording">Keep recording</string>
+
+    <string name="notification_channel">Trip recording</string>
+    <string name="status_recording">Recording</string>
+    <string name="status_auto_paused">Auto-paused</string>
+    <string name="status_paused">Paused</string>
+    <string name="gps_off">Location is off</string>
+    <string name="gps_searching">Searching for GPS</string>
+
+    <string name="permission_title">Precise location needed</string>
+    <string name="permission_body">DriveLog needs your precise location to record your route and speed. Trips are stored only on this phone.</string>
+    <string name="try_again">Try again</string>
+    <string name="open_settings">Open settings</string>
+    <string name="gps_off_body">Turn on location to record a trip. On Android 8, also set the location mode to High accuracy or Device only.</string>
+    <string name="history_empty_title">No trips yet</string>
+    <string name="history_empty_body">Your recorded drives will show up here.</string>
+    <string name="average_short">avg %1$s %2$s</string>
+
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="speed">Speed</string>
+    <string name="elevation">Elevation</string>
+    <string name="average_speed">Average</string>
+    <string name="max_speed">Top speed</string>
+    <string name="elevation_gain">Climb</string>
+    <string name="route_map">Map of the route</string>
+    <string name="map_unavailable">The map could not be loaded.\nTap to try again.</string>
+    <string name="map_unsupported">This phone cannot show the map</string>
+    <string name="map_credit">OpenFreeMap © OpenMapTiles\nData from OpenStreetMap</string>
+    <string name="edit_trip">Edit trip</string>
+    <string name="trip_title">Title</string>
+    <string name="trip_tag">Tag</string>
+    <string name="trip_notes">Notes</string>
+    <string-array name="tag_suggestions">
+        <item>Commute</item>
+        <item>Road Trip</item>
+        <item>Business</item>
+        <item>Errand</item>
+    </string-array>
+    <string name="delete_title">Delete this trip?</string>
+    <string name="delete_body">The trip and its route will be gone for good.</string>
+    <string name="export">Export</string>
+    <string name="export_gpx">Export as GPX</string>
+    <string name="export_geojson">Export as GeoJSON</string>
+    <string name="export_done">Trip exported</string>
+    <string name="file_not_saved">The file could not be saved</string>
+    <string name="not_restored">Not all trips could be restored. Check the file and the free storage, then try again.</string>
+    <string name="no_file_app">No app found for choosing files</string>
+
+    <string name="weekly">Weekly</string>
+    <string name="monthly">Monthly</string>
+    <string name="this_week">This week</string>
+    <string name="this_month">This month</string>
+    <string name="all_time">All time</string>
+    <string name="trips">Trips</string>
+    <string name="distance_per_week">Distance per week</string>
+    <string name="distance_per_month">Distance per month</string>
+
+    <string name="settings_theme">Theme</string>
+    <string name="theme_glass">Liquid Glass</string>
+    <string name="theme_glass_detail">See-through glass over colored lights</string>
+    <string name="theme_system">System</string>
+    <string name="theme_system_detail">Light or dark, like the rest of your phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_light_detail">Easiest to read in sunlight</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_dark_detail">Plain dark surfaces</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_amoled_detail">Pure black, to save battery on OLED screens</string>
+
+    <string name="settings_display">Display</string>
+    <string name="settings_units">Units</string>
+    <string name="units_metric">Metric</string>
+    <string name="units_imperial">Imperial</string>
+    <string name="units_metric_detail">Kilometers, km/h</string>
+    <string name="units_imperial_detail">Miles, mph</string>
+
+    <string name="settings_about">About</string>
+    <string name="about">About DriveLog</string>
+    <string name="about_detail">Version, developer and contact</string>
+    <string name="about_version">Version %s</string>
+    <string name="about_developer">Made by</string>
+    <string name="about_developer_name" translatable="false">Anmol Verma</string>
+    <string name="about_email">Email</string>
+    <string name="about_email_address" translatable="false">verma.anmol@proton.me</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_github_url" translatable="false">https://github.com/avxway</string>
+    <string name="no_email_app">No email app found</string>
+    <string name="no_browser">No app found for opening links</string>
+    <string name="licenses">Open-source licenses</string>
+    <string name="licenses_detail">The software and map data this app is built on</string>
+
+    <string name="settings_backup">Backup</string>
+    <string name="back_up">Back up trips</string>
+    <string name="back_up_detail">Save all trips to a file</string>
+    <string name="restore">Restore trips</string>
+    <string name="restore_detail">Add the trips from a backup file. Trips on this phone are kept.</string>
+    <string name="not_a_backup">This is not a working DriveLog backup. Nothing was changed.</string>
+    <plurals name="backup_saved">
+        <item quantity="one">%d trip saved</item>
+        <item quantity="other">%d trips saved</item>
+    </plurals>
+    <plurals name="trips_restored">
+        <item quantity="one">%d trip restored.</item>
+        <item quantity="other">%d trips restored.</item>
+    </plurals>
+    <string name="already_present">Already on this phone: %d.</string>
+
+    <string name="unit_kilometers">km</string>
+    <string name="unit_miles">mi</string>
+    <string name="unit_meters">m</string>
+    <string name="unit_feet">ft</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+</resources>

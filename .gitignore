@@ -1,0 +1,29 @@
+# Gradle and build output
+.gradle/
+.kotlin/
+.cxx/
+build/
+captures/
+
+# Machine-specific
+local.properties
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Signing keys, passwords and packaged builds
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.base64
+.env*
+keystore.properties
+*.apk
+*.aab
+*.idsig

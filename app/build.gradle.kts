@@ -1,5 +1,5 @@
 // The only place to change for a new release. The Git tag must be the same with a "v" in front.
-val appVersion = "0.1.1"
+val appVersion = "0.2.0"
 
 plugins {
     alias(libs.plugins.android.application)

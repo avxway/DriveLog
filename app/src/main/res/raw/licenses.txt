@@ -1,6 +1,6 @@
 DriveLog © 2026 Anmol Verma
 
-DriveLog is free software: you can redistribute it and/or change it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY. The license is printed at the end of this page. The source code is at github.com/avxway/DriveLog.
+DriveLog is free software: you can redistribute it and/or change it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY. The license is printed at the end of this file. The source code is at github.com/avxway/DriveLog.
 
 It is built on the software and data below.
 

@@ -89,7 +89,7 @@ fun SettingsScreen(
         Section(R.string.settings_about) {
             SettingAction(R.string.about, R.string.about_detail, onClick = onOpenAbout)
             Divider()
-            SettingAction(R.string.licenses, R.string.licenses_detail, onClick = onOpenLicenses)
+            SettingAction(R.string.licenses, R.string.license_app, onClick = onOpenLicenses)
         }
     }
 }

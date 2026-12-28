@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No screen shows the full license texts, but many of the licenses require them to come with the app. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/licenses" />

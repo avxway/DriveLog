@@ -124,8 +124,20 @@
     <string name="about_github_url" translatable="false">https://github.com/avxway</string>
     <string name="no_email_app">No email app found</string>
     <string name="no_browser">No app found for opening links</string>
-    <string name="licenses">Open-source licenses</string>
-    <string name="licenses_detail">The software and map data this app is built on</string>
+    <string name="licenses">License</string>
+    <string name="license_app" translatable="false">GNU General Public License v3.0 or later</string>
+    <string name="licensed_android" translatable="false">AndroidX, Jetpack Compose and Kotlin</string>
+    <string name="licensed_libraries">Vico, Backdrop, OkHttp and other libraries</string>
+    <string name="licensed_icons" translatable="false">Material Icons</string>
+    <string name="license_apache" translatable="false">Apache License 2.0</string>
+    <string name="licensed_maplibre" translatable="false">MapLibre Native</string>
+    <string name="license_bsd" translatable="false">BSD 2-Clause License</string>
+    <string name="licensed_maplibre_parts">Software inside MapLibre Native</string>
+    <string name="license_maplibre_parts">BSD, MIT, Unicode, FreeType and similar licenses</string>
+    <string name="licensed_map_styles">Map styles by MapTiler, OpenMapTiles and CARTO</string>
+    <string name="license_map_styles" translatable="false">CC BY 4.0 and CC BY 3.0</string>
+    <string name="licensed_map_data">Map data © OpenStreetMap contributors</string>
+    <string name="license_map_data" translatable="false">Open Database License</string>
 
     <string name="settings_trips">Trips</string>
     <string name="fuel_cost">Fuel cost</string>

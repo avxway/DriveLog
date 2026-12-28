@@ -86,7 +86,7 @@ DriveLog is free software under the [GNU General Public License, version 3](LICE
 change and share it. If you share a changed version, you must share its source code under the same license.
 There is no warranty.
 
-The libraries, the icons (Google Material Icons, Apache License 2.0) and the map data have licenses of their own. They are listed in the app under **Settings >
-Open-source licenses** and in [licenses.txt](app/src/main/res/raw/licenses.txt).
+The libraries, the icons (Google Material Icons, Apache License 2.0) and the map data have licenses of their own. The app names them under
+**Settings > License**. The full texts are in [licenses.txt](app/src/main/res/raw/licenses.txt).
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

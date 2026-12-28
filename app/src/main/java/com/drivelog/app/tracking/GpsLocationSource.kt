@@ -70,6 +70,7 @@ class GpsLocationSource(context: Context) {
             altitudeMeters = altitude.takeIf { hasAltitude() && it.isFinite() },
             bearingDegrees = bearing.takeIf { hasBearing() && it.isFinite() },
             elapsedRealtimeMillis = elapsedRealtimeNanos / 1_000_000,
+            verticalAccuracyMeters = verticalAccuracyMeters.takeIf { hasVerticalAccuracy() && it.isFinite() },
         )
     }
 

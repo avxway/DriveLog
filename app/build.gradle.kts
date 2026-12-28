@@ -95,10 +95,15 @@ dependencies {
     implementation(libs.maplibre.android)
     implementation(libs.backdrop)
 
+    // Room's migration test needs this version, and tests always get the one of the debug app.
+    constraints { debugImplementation(libs.kotlinx.serialization.core) }
+
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.room.testing)
 }

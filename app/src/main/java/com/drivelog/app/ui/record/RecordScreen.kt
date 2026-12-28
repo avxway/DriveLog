@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drivelog.app.R
 import com.drivelog.app.format.distanceLabel
@@ -46,6 +47,7 @@ import com.drivelog.app.format.formatSpeed
 import com.drivelog.app.format.speedLabel
 import com.drivelog.app.format.statusLabel
 import com.drivelog.app.model.UnitSystem
+import com.drivelog.app.tracking.GpsSignal
 import com.drivelog.app.tracking.TrackingState
 import com.drivelog.app.tracking.TrackingStatus
 import com.drivelog.app.tracking.TripTotals
@@ -60,6 +62,9 @@ import com.drivelog.app.ui.glass.forPage
 fun RecordScreen(viewModel: RecordViewModel, unitSystem: UnitSystem, contentPadding: PaddingValues) {
     val state by viewModel.trackingState.collectAsStateWithLifecycle()
     val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
+    // Starts again when the permission dialog closes, which only pauses the screen.
+    val gpsSignal by viewModel.gpsSignal
+        .collectAsStateWithLifecycle(initialValue = null, minActiveState = Lifecycle.State.RESUMED)
     val onStart = rememberStartAction(viewModel::isGpsEnabled, viewModel::start)
 
     val context = LocalContext.current
@@ -91,7 +96,7 @@ fun RecordScreen(viewModel: RecordViewModel, unitSystem: UnitSystem, contentPadd
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Speedometer(active, unitSystem, Modifier.weight(1f).fillMaxHeight().then(panel))
+                    Speedometer(active, gpsSignal, unitSystem, Modifier.weight(1f).fillMaxHeight().then(panel))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Metrics(totals, unitSystem, Modifier.weight(1f, fill = false).then(panel))
                         controls()
@@ -99,7 +104,7 @@ fun RecordScreen(viewModel: RecordViewModel, unitSystem: UnitSystem, contentPadd
                 }
             } else {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Speedometer(active, unitSystem, Modifier.weight(1f).fillMaxWidth().then(panel))
+                    Speedometer(active, gpsSignal, unitSystem, Modifier.weight(1f).fillMaxWidth().then(panel))
                     Metrics(totals, unitSystem, panel)
                     controls()
                 }
@@ -111,6 +116,7 @@ fun RecordScreen(viewModel: RecordViewModel, unitSystem: UnitSystem, contentPadd
 @Composable
 private fun Speedometer(
     active: TrackingState.Active?,
+    gpsSignal: GpsSignal?,
     unitSystem: UnitSystem,
     modifier: Modifier = Modifier,
 ) {
@@ -120,7 +126,7 @@ private fun Speedometer(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        StatusLine(active)
+        StatusLine(active, gpsSignal)
         // Sized to the screen, not to the system font size: it is as large as it can be already.
         val density = LocalDensity.current
         Text(
@@ -146,13 +152,18 @@ private fun Speedometer(
 }
 
 @Composable
-private fun StatusLine(active: TrackingState.Active?) {
+private fun StatusLine(active: TrackingState.Active?, gpsSignal: GpsSignal?) {
     val colors = MaterialTheme.colorScheme
-    val text = active?.statusLabel ?: R.string.ready_to_record
+    val text = active?.statusLabel ?: when (gpsSignal) {
+        GpsSignal.OFF -> R.string.gps_off
+        GpsSignal.SEARCHING -> R.string.gps_searching
+        GpsSignal.READY -> R.string.gps_ready
+        null -> R.string.ready_to_record
+    }
     val color = when (text) {
         R.string.ready_to_record -> colors.onSurfaceVariant
         R.string.gps_off -> colors.error
-        R.string.status_recording -> colors.primary
+        R.string.status_recording, R.string.gps_ready -> colors.primary
         else -> colors.tertiary
     }
     Text(stringResource(text), style = MaterialTheme.typography.titleLarge, color = color)

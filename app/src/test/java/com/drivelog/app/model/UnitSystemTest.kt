@@ -1,9 +1,17 @@
 package com.drivelog.app.model
 
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class UnitSystemTest {
+
+    @Test
+    fun speedBandLimitsAreRoundInKilometersAndMatchInMiles() {
+        val limits = listOf(SpeedBand.MEDIUM_FROM_MPS, SpeedBand.FAST_ABOVE_MPS)
+        assertEquals(listOf(20, 50), limits.map { UnitSystem.METRIC.speedFromMps(it).roundToInt() })
+        assertEquals(listOf(12, 31), limits.map { UnitSystem.IMPERIAL.speedFromMps(it).roundToInt() })
+    }
 
     @Test
     fun metricConvertsToKilometersAndKmh() {

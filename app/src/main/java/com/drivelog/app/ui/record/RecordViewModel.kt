@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.drivelog.app.data.settings.SettingsRepository
+import com.drivelog.app.tracking.GpsSignal
 import com.drivelog.app.tracking.TrackingState
 import com.drivelog.app.tracking.TripTracker
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,9 @@ class RecordViewModel(
 ) : ViewModel() {
 
     val trackingState: StateFlow<TrackingState> = tripTracker.state
+
+    /** Collect only while the screen is in use, because that turns the GPS on. */
+    val gpsSignal: Flow<GpsSignal?> = tripTracker.gpsSignal
 
     /** Emits when a trip could not be started or finished. */
     val saveFailures: Flow<Unit> = tripTracker.saveFailures

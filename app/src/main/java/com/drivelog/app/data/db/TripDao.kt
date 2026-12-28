@@ -28,6 +28,16 @@ interface TripDao {
     @Query("UPDATE trips SET title = :title, tag = :tag, notes = :notes WHERE id = :tripId")
     suspend fun updateDetails(tripId: Long, title: String, tag: String?, notes: String?)
 
+    @Query("SELECT id FROM trips WHERE isActive = 0 AND climbVersion < $CURRENT_CLIMB_VERSION")
+    suspend fun getIdsWithOldClimb(): List<Long>
+
+    /** Keeps the climb if [meters] is null. */
+    @Query(
+        "UPDATE trips SET elevationGainMeters = COALESCE(:meters, elevationGainMeters), " +
+            "climbVersion = $CURRENT_CLIMB_VERSION WHERE id = :tripId",
+    )
+    suspend fun updateClimb(tripId: Long, meters: Double?)
+
     @Query("SELECT * FROM trips WHERE isActive = 0 ORDER BY startTimeMillis")
     suspend fun getCompleted(): List<Trip>
 

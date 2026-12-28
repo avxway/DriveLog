@@ -1,10 +1,12 @@
 package com.drivelog.app.data.trip
 
+import com.drivelog.app.data.db.CURRENT_CLIMB_VERSION
 import com.drivelog.app.data.db.Trip
 import com.drivelog.app.data.db.TripDao
 import com.drivelog.app.data.db.TripPoint
 import com.drivelog.app.data.db.TripPointDao
 import com.drivelog.app.data.db.TripProgress
+import com.drivelog.app.model.climbMeters
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -32,8 +34,19 @@ class TripRepository(
                 title = defaultTitle(startTimeMillis),
                 startTimeMillis = startTimeMillis,
                 isActive = true,
+                climbVersion = CURRENT_CLIMB_VERSION,
             ),
         )
+
+    /**
+     * Calculates the climb of older trips again, because it was often too low or 0 before. Nothing else in them
+     * changes. Trips that are up to date cost nothing.
+     */
+    suspend fun updateOldClimbs() {
+        for (tripId in tripDao.getIdsWithOldClimb()) {
+            tripDao.updateClimb(tripId, tripPointDao.getForTrip(tripId).climbMeters())
+        }
+    }
 
     /** Saves the totals so far, together with the new point if there is one. */
     suspend fun saveProgress(progress: TripProgress, point: TripPoint?) =

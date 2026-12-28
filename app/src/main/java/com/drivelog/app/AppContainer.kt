@@ -1,6 +1,8 @@
 package com.drivelog.app
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
+import android.util.Log
 import androidx.datastore.preferences.preferencesDataStore
 import com.drivelog.app.controls.widgetStates
 import com.drivelog.app.data.db.AppDatabase
@@ -40,6 +42,15 @@ class AppContainer(context: Context) {
                 appContext.getString(defaultTripTitle(startTimeMillis))
             },
         )
+    }
+
+    /** Brings trips from older versions of the app up to date. Tried again at the next start if it fails. */
+    suspend fun updateOldTrips() {
+        try {
+            tripRepository.updateOldClimbs()
+        } catch (e: SQLiteException) {
+            Log.w("AppContainer", "Could not update old trips", e)
+        }
     }
 
     val settingsRepository by lazy { SettingsRepository(appContext.settingsDataStore) }

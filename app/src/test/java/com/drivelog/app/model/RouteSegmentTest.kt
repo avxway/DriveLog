@@ -9,7 +9,7 @@ class RouteSegmentTest {
 
     @Test
     fun routeIsSplitWhereTheSpeedBandChangesWithoutGaps() {
-        val points = listOf(5f, 5f, 20f, 20f, 30f, 30f, 5f).mapIndexed { i, speed -> point(i, speed) }
+        val points = listOf(3f, 3f, 10f, 10f, 20f, 20f, 3f).mapIndexed { i, speed -> point(i, speed) }
 
         val segments = points.toRouteSegments()
 
@@ -29,9 +29,9 @@ class RouteSegmentTest {
 
     @Test
     fun bandLimits() {
-        assertEquals(SpeedBand.SLOW, SpeedBand.of(49 / 3.6f))
+        assertEquals(SpeedBand.SLOW, SpeedBand.of(19.9f / 3.6f))
+        assertEquals(SpeedBand.MEDIUM, SpeedBand.of(20 / 3.6f))
         assertEquals(SpeedBand.MEDIUM, SpeedBand.of(50 / 3.6f))
-        assertEquals(SpeedBand.MEDIUM, SpeedBand.of(89 / 3.6f))
-        assertEquals(SpeedBand.FAST, SpeedBand.of(90 / 3.6f))
+        assertEquals(SpeedBand.FAST, SpeedBand.of(50.1f / 3.6f))
     }
 }

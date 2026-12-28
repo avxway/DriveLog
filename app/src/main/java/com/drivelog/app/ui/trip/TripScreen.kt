@@ -228,7 +228,7 @@ private fun TripContent(
 @Composable
 private fun SpeedLegend(unitSystem: UnitSystem, padding: PaddingValues) {
     val medium = unitSystem.formatSpeed(SpeedBand.MEDIUM_FROM_MPS)
-    val fast = unitSystem.formatSpeed(SpeedBand.FAST_FROM_MPS)
+    val fast = unitSystem.formatSpeed(SpeedBand.FAST_ABOVE_MPS)
     FlowRow(
         modifier = Modifier.padding(padding),
         horizontalArrangement = Arrangement.spacedBy(16.dp),

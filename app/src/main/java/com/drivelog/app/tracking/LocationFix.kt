@@ -17,6 +17,7 @@ data class LocationFix(
     val bearingDegrees: Float?,
     /** Time since boot, which unlike the wall clock never jumps during a trip. */
     val elapsedRealtimeMillis: Long,
+    val verticalAccuracyMeters: Float? = null,
 ) {
 
     /**

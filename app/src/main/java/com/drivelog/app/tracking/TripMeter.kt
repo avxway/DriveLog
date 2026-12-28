@@ -1,5 +1,9 @@
 package com.drivelog.app.tracking
 
+import com.drivelog.app.model.AltitudeFilter
+import com.drivelog.app.model.ElevationGain
+import com.drivelog.app.model.UNKNOWN_ALTITUDE
+
 /** Running totals of a trip. */
 data class TripTotals(
     val distanceMeters: Double = 0.0,
@@ -26,6 +30,7 @@ class TripMeter(initial: TripTotals = TripTotals()) {
     private var distanceMeters = initial.distanceMeters
     private var movingMillis = initial.movingMillis
     private var maxSpeedMps = initial.maxSpeedMps
+    private val altitudeFilter = AltitudeFilter()
     private val elevation = ElevationGain(initial.elevationGainMeters)
 
     private var elapsedBeforeResume = initial.elapsedMillis
@@ -44,8 +49,8 @@ class TripMeter(initial: TripTotals = TripTotals()) {
     var lastSpeedMps = 0f
         private set
 
-    /** The last altitude reported, or 0 if there has been none. */
-    var lastAltitudeMeters = 0.0
+    /** The last altitude that could be trusted, or [UNKNOWN_ALTITUDE] if there has been none. */
+    var lastAltitudeMeters = UNKNOWN_ALTITUDE
         private set
 
     val isPaused: Boolean get() = resumedAt == null
@@ -67,6 +72,7 @@ class TripMeter(initial: TripTotals = TripTotals()) {
         lastFix = null
         forgetJumps()
         isMoving = false
+        altitudeFilter.restart()
         elevation.restart()
     }
 
@@ -143,10 +149,15 @@ class TripMeter(initial: TripTotals = TripTotals()) {
         lastFix = fix
         isMoving = speedMps >= MIN_MOVING_SPEED_MPS
         lastSpeedMps = if (isMoving) speedMps else 0f
-        fix.altitudeMeters?.let { lastAltitudeMeters = it }
+        val altitude = altitudeFilter.add(
+            altitudeMeters = fix.altitudeMeters,
+            accuracyMeters = fix.verticalAccuracyMeters,
+            timeMillis = fix.elapsedRealtimeMillis,
+        )
+        if (altitude != null) lastAltitudeMeters = altitude
         if (isMoving) {
             maxSpeedMps = maxOf(maxSpeedMps, speedMps)
-            fix.altitudeMeters?.let(elevation::add)
+            altitude?.let(elevation::add)
         }
     }
 
@@ -182,43 +193,5 @@ class TripMeter(initial: TripTotals = TripTotals()) {
 
         /** How long the last speed stays valid without a new fix. */
         const val SIGNAL_TIMEOUT_MILLIS = 5_000L
-    }
-}
-
-/**
- * Adds up climbs. GPS altitude wanders by several meters even on a flat road, so the readings are
- * smoothed and only changes of at least [MIN_CHANGE_METERS] count.
- */
-private class ElevationGain(initialMeters: Double) {
-
-    var meters = initialMeters
-        private set
-
-    private var smoothed: Double? = null
-    private var reference = 0.0
-
-    fun add(altitudeMeters: Double) {
-        val before = smoothed
-        if (before == null) {
-            smoothed = altitudeMeters
-            reference = altitudeMeters
-            return
-        }
-        val current = before + SMOOTHING * (altitudeMeters - before)
-        smoothed = current
-
-        val change = current - reference
-        if (change >= MIN_CHANGE_METERS) meters += change
-        if (change >= MIN_CHANGE_METERS || change <= -MIN_CHANGE_METERS) reference = current
-    }
-
-    /** Forgets the last altitude, so the next one is not compared with it. */
-    fun restart() {
-        smoothed = null
-    }
-
-    private companion object {
-        const val SMOOTHING = 0.1
-        const val MIN_CHANGE_METERS = 8.0
     }
 }

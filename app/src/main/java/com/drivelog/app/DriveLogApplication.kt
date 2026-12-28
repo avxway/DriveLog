@@ -14,5 +14,6 @@ class DriveLogApplication : Application() {
         container = AppContainer(this)
         // Also brings a widget up to date that still shows a trip from before the app was closed.
         container.applicationScope.launch { TripWidget.follow(this@DriveLogApplication, container) }
+        container.applicationScope.launch { container.updateOldTrips() }
     }
 }

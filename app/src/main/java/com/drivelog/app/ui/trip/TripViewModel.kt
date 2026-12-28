@@ -14,6 +14,7 @@ import com.drivelog.app.model.ChartSeries
 import com.drivelog.app.model.RouteSegment
 import com.drivelog.app.model.toChartSeries
 import com.drivelog.app.model.toRouteSegments
+import com.drivelog.app.model.trustedAltitudes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -51,11 +52,15 @@ class TripViewModel(
     // The points of a finished trip never change, so they are read once.
     private val track: Flow<TripTrack> = flow {
         val points = tripRepository.getPoints(tripId)
+        val altitudes = points.trustedAltitudes()
         emit(
             TripTrack(
                 segments = points.toRouteSegments(),
                 speed = points.toChartSeries { it.speedMps },
-                altitude = points.toChartSeries { it.altitudeMeters.toFloat() },
+                altitude = altitudes?.let {
+                    points.zip(it) { point, altitude -> point.copy(altitudeMeters = altitude) }
+                        .toChartSeries { point -> point.altitudeMeters.toFloat() }
+                },
             ),
         )
     }.flowOn(Dispatchers.Default)

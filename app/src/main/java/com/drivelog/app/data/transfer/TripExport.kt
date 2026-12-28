@@ -3,6 +3,7 @@ package com.drivelog.app.data.transfer
 import android.util.JsonWriter
 import com.drivelog.app.data.db.Trip
 import com.drivelog.app.data.db.TripPoint
+import com.drivelog.app.model.UNKNOWN_ALTITUDE
 import java.io.Writer
 import java.time.Instant
 import java.time.ZoneId
@@ -44,7 +45,7 @@ private fun writeGpx(trip: Trip, points: List<TripPoint>, out: Writer) {
     for (point in points) {
         out.write(
             "<trkpt lat=\"${plain(point.latitude)}\" lon=\"${plain(point.longitude)}\">" +
-                "<ele>${plain(point.altitudeMeters)}</ele>" +
+                (if (point.hasAltitude) "<ele>${plain(point.altitudeMeters)}</ele>" else "") +
                 "<time>${isoTime(point.timestampMillis)}</time>" +
                 "<extensions><gpxtpx:TrackPointExtension>" +
                 "<gpxtpx:speed>${point.speedMps.toBigDecimal().toPlainString()}</gpxtpx:speed>" +
@@ -99,9 +100,11 @@ private fun JsonWriter.position(point: TripPoint) {
     beginArray()
     value(point.longitude)
     value(point.latitude)
-    value(point.altitudeMeters)
+    if (point.hasAltitude) value(point.altitudeMeters)
     endArray()
 }
+
+private val TripPoint.hasAltitude get() = altitudeMeters != UNKNOWN_ALTITUDE
 
 private fun isoTime(millis: Long): String = Instant.ofEpochMilli(millis).toString()
 

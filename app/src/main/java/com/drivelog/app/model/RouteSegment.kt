@@ -2,18 +2,18 @@ package com.drivelog.app.model
 
 import com.drivelog.app.data.db.TripPoint
 
-/** Colors of the route on the map. The limits are 50 and 90 km/h, about 31 and 56 mph. */
+/** Colors of the route on the map. The limits are 20 and 50 km/h, about 12 and 31 mph. */
 enum class SpeedBand {
     SLOW,
     MEDIUM,
     FAST;
 
     companion object {
-        const val MEDIUM_FROM_MPS = 50 / 3.6f
-        const val FAST_FROM_MPS = 90 / 3.6f
+        const val MEDIUM_FROM_MPS = 20 / 3.6f
+        const val FAST_ABOVE_MPS = 50 / 3.6f
 
         fun of(speedMps: Float): SpeedBand = when {
-            speedMps >= FAST_FROM_MPS -> FAST
+            speedMps > FAST_ABOVE_MPS -> FAST
             speedMps >= MEDIUM_FROM_MPS -> MEDIUM
             else -> SLOW
         }

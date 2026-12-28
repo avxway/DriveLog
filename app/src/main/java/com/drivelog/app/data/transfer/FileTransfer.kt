@@ -32,7 +32,7 @@ class FileTransfer(
         backupRepository.restoreBackup {
             val input = contentResolver.openInputStream(source) ?: throw IOException("Cannot open $source")
             input.bufferedReader()
-        }
+        }.also { tripRepository.updateOldClimbs() }
     }
 
     private suspend fun <T> write(target: Uri, block: suspend (Writer) -> T): Result<T> = inBackground {

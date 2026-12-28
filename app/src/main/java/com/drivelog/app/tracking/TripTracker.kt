@@ -1,11 +1,18 @@
 package com.drivelog.app.tracking
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -25,6 +32,22 @@ class TripTracker(
 
     /** False if location is switched off in the system settings. */
     val isGpsEnabled: Boolean get() = gpsLocationSource.isEnabled
+
+    /**
+     * The GPS signal before a trip starts, or null during a trip or without the location permission. The GPS is on
+     * while this is collected, so that it has found the position by the time the trip starts.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val gpsSignal: Flow<GpsSignal?> = state
+        .map { it == TrackingState.Idle }
+        .distinctUntilChanged()
+        .flatMapLatest { isIdle ->
+            if (isIdle && hasPermission()) gpsLocationSource.events().toSignal() else flowOf(null)
+        }
+
+    private fun hasPermission() =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
 
     /** Call only while the app is on screen and has the precise location permission. */
     fun start() = startInForeground(LocationTrackingService.ACTION_START)

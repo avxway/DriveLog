@@ -1,5 +1,8 @@
 package com.drivelog.app.tracking
 
+import com.drivelog.app.data.db.TripPoint
+import com.drivelog.app.model.climbMeters
+import com.drivelog.app.model.point
 import java.util.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -158,6 +161,34 @@ class TripMeterTest {
         for (s in 1..60) meter.add(fix(s, s * 10.0, altitude = if (s % 5 == 0) null else 800.0))
         assertEquals(0.0, totalsAt(60).elevationGainMeters, 0.0)
         assertEquals(800.0, meter.lastAltitudeMeters, 0.0)
+    }
+
+    @Test
+    fun altitudeThatIsStillSettlingAtTheStartIsNeitherSavedNorClimbed() {
+        for (s in 0..200) {
+            // Starts 80 m too low and slides up to the right value.
+            val altitude = 700 - 80 * kotlin.math.exp(-s / 3.0)
+            meter.add(fix(s, s * 15.0, 15f, altitude = altitude))
+            val saved = meter.lastAltitudeMeters
+            assertTrue("$saved after $s s", saved == 0.0 || saved > 680)
+        }
+        assertEquals(700.0, meter.lastAltitudeMeters, 0.1)
+        assertEquals(0.0, totalsAt(200).elevationGainMeters, 10.0)
+    }
+
+    @Test
+    fun liveClimbIsTheSameAsTheOneFromTheSavedPoints() {
+        val saved = mutableListOf<TripPoint>()
+        for (s in 0..900) {
+            val altitude = 400 + 25 * kotlin.math.sin(s / 60.0) - 0.02 * s
+            val speed = if (s % 200 < 20) 0f else 15f
+            if (meter.add(fix(s, s * 15.0, speed, altitude = altitude))) {
+                saved += point(s, meter.lastSpeedMps).copy(altitudeMeters = meter.lastAltitudeMeters)
+            }
+        }
+        val live = totalsAt(900).elevationGainMeters
+        assertTrue("$live", live > 60)
+        assertEquals(live, saved.climbMeters()!!, 1.0)
     }
 
     @Test

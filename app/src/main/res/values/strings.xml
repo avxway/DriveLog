@@ -36,6 +36,7 @@
     <string name="status_paused">Paused</string>
     <string name="gps_off">Location is off</string>
     <string name="gps_searching">Searching for GPS</string>
+    <string name="gps_ready">GPS ready</string>
 
     <string name="tile_start">Start trip</string>
     <string name="widget_description">Start, pause and stop a trip, and see its time and distance</string>
@@ -47,14 +48,14 @@
     <string name="gps_off_body">Turn on location to record a trip. On Android 8, also set the location mode to High accuracy or Device only.</string>
     <string name="history_empty_title">No trips yet</string>
     <string name="history_empty_body">Your recorded drives will show up here.</string>
-    <string name="average_short">avg %1$s %2$s</string>
+    <string name="average_short">moving avg %1$s %2$s</string>
 
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="save">Save</string>
     <string name="speed">Speed</string>
     <string name="elevation">Elevation</string>
-    <string name="average_speed">Average</string>
+    <string name="average_speed">Moving avg</string>
     <string name="max_speed">Top speed</string>
     <string name="elevation_gain">Climb</string>
     <string name="route_map">Map of the route</string>

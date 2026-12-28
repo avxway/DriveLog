@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Rect
 import android.location.Criteria
 import android.location.Location
 import android.location.LocationManager
@@ -32,6 +33,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -105,12 +108,19 @@ class TripWidgetTest {
         waitUntil { "Pause" in texts() && "Stop" in texts() && "Start" !in texts() }
 
         drive(seconds = 6, speed = 25f)
-        waitUntil { "Recording" in texts() && "0.1 km" in texts() }
+        waitUntil { "Recording" in texts() && "0.1 km" in texts() && "90 km/h" in texts() }
         assertTimerRunsWithTheTrip()
+        assertNothingOverlaps()
+
+        // A finger on a button must not miss it because the numbers change.
+        val button = onMain { button("Pause") }
+        drive(seconds = 5, speed = 30f)
+        waitUntil { "0.3 km" in texts() && "108 km/h" in texts() }
+        assertSame(button, onMain { button("Pause") })
 
         press("Pause")
         waitUntil { state()?.status == TrackingStatus.PAUSED }
-        waitUntil { "Resume" in texts() && "Paused" in texts() && "Pause" !in texts() }
+        waitUntil { "Resume" in texts() && "Paused" in texts() && "Pause" !in texts() && "108 km/h" !in texts() }
         waitUntil { "Resume" in notificationButtons() }
         val shown = timer().text.toString()
         delay(1_500)
@@ -135,6 +145,28 @@ class TripWidgetTest {
         assertTrue("the timer is off by $offset ms", abs(offset) < 50)
     }
 
+    /** At about the smallest size that the widget can have. */
+    private fun assertNothingOverlaps() = instrumentation.runOnMainSync {
+        val density = context.resources.displayMetrics.density
+        val width = (220 * density).toInt()
+        val height = (130 * density).toInt()
+        widget.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+        )
+        widget.layout(0, 0, width, height)
+        val places = views().filterIsInstance<TextView>().associate { view ->
+            view.text.toString() to Rect(0, 0, view.width, view.height)
+                .also { widget.offsetDescendantRectToMyCoords(view, it) }
+        }
+        places.forEach { (text, place) ->
+            assertTrue("$text is at $place", !place.isEmpty && Rect(0, 0, width, height).contains(place))
+            places.filterKeys { it != text }.forEach { (other, otherPlace) ->
+                assertFalse("$text covers $other", Rect.intersects(place, otherPlace))
+            }
+        }
+    }
+
     private fun state() = tracker.state.value as? TrackingState.Active
 
     private fun notification() = notificationManager.activeNotifications
@@ -154,8 +186,12 @@ class TripWidgetTest {
     private fun timer() = onMain { views().filterIsInstance<Chronometer>().single() }
 
     private fun press(label: String) = instrumentation.runOnMainSync {
+        button(label).performClick()
+    }
+
+    private fun button(label: String): View {
         val text = views().single { it is TextView && it.text.toString() == label }
-        generateSequence(text) { it.parent as? View }.first { it.hasOnClickListeners() }.performClick()
+        return generateSequence(text) { it.parent as? View }.first { it.hasOnClickListeners() }
     }
 
     private suspend fun drive(seconds: Int, speed: Float) = repeat(seconds) {

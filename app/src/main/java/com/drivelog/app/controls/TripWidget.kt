@@ -1,5 +1,8 @@
 package com.drivelog.app.controls
 
+import android.annotation.SuppressLint
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -18,6 +21,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
+import androidx.glance.ExperimentalGlanceApi
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -27,11 +31,12 @@ import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionSendBroadcast
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.runComposition
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
@@ -60,11 +65,40 @@ import com.drivelog.app.format.formatDuration
 import com.drivelog.app.model.AppTheme
 import com.drivelog.app.ui.theme.Look
 import com.drivelog.app.ui.theme.look
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class TripWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TripWidget()
+
+    /** Not left to Glance, for the reason given at [TripWidget.follow]. */
+    @SuppressLint("MissingSuperCall")
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        val container = (context.applicationContext as DriveLogApplication).container
+        // Android may freeze the app as soon as the broadcast is over.
+        val pendingResult: PendingResult? = goAsync()
+        container.applicationScope.launch {
+            withTimeoutOrNull(DRAW_TIMEOUT_MILLIS) { TripWidget.redraw() }
+            pendingResult?.finish()
+        }
+    }
+
+    private companion object {
+        const val DRAW_TIMEOUT_MILLIS = 8_000L
+    }
 }
 
 /** The home screen widget: Start, or the running trip with Pause and Stop. */
@@ -75,7 +109,7 @@ class TripWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val container = (context.applicationContext as DriveLogApplication).container
-        val states = container.widgetStates
+        val states = container.widgetStates.distinctUntilChanged(WidgetState::looksLike)
         val current = states.first()
         provideContent {
             val state by remember { states }.collectAsState(current)
@@ -84,20 +118,88 @@ class TripWidget : GlanceAppWidget() {
     }
 
     companion object {
-        /** Keeps every widget the same as the app. Runs for as long as the app does. */
+        /** Goes up whenever the widgets have to be drawn from scratch, such as when one is added. */
+        private val requested = MutableStateFlow(0)
+        private val drawn = MutableStateFlow(-1)
+
+        /** Returns once the widgets are drawn. */
+        suspend fun redraw() {
+            val request = requested.updateAndGet { it + 1 }
+            drawn.first { it >= request }
+        }
+
+        /**
+         * Keeps every widget the same as the app. Runs for as long as the app does.
+         *
+         * Glance itself would draw in a background job, which some phones hold back. The widget then stays as it
+         * is, or never gets past its placeholder. So the drawing happens right here.
+         */
         suspend fun follow(context: Context, container: AppContainer) {
-            container.widgetStates.collect {
-                try {
-                    TripWidget().updateAll(context)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // A home screen that misbehaves must never end a recording.
-                    Log.w("TripWidget", "Could not update the widget", e)
+            val manager = AppWidgetManager.getInstance(context)
+            requested.collectLatest { request ->
+                val ids = manager.getAppWidgetIds(ComponentName(context, TripWidgetReceiver::class.java))
+                if (ids.isEmpty()) drawn.value = request
+                coroutineScope {
+                    ids.forEach { id ->
+                        launch { keepDrawing(context, container, manager, id) { drawn.value = request } }
+                    }
                 }
             }
         }
+
+        private suspend fun keepDrawing(
+            context: Context,
+            container: AppContainer,
+            manager: AppWidgetManager,
+            id: Int,
+            onDrawn: () -> Unit,
+        ) {
+            while (true) {
+                try {
+                    draw(context, container, manager, id, onDrawn)
+                } catch (e: Exception) {
+                    // Also a CancellationException, if Glance gave up rather than this coroutine.
+                    currentCoroutineContext().ensureActive()
+                    // A home screen that misbehaves must never end a recording.
+                    Log.w("TripWidget", "Could not draw the widget", e)
+                }
+                // Not at once, or a lasting problem would keep the phone busy.
+                container.widgetStates.drop(1).first()
+            }
+        }
+
+        @OptIn(ExperimentalGlanceApi::class)
+        private suspend fun draw(
+            context: Context,
+            container: AppContainer,
+            manager: AppWidgetManager,
+            id: Int,
+            onDrawn: () -> Unit,
+        ) {
+            val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(id)
+            val drawings = TripWidget().runComposition(context, glanceId).flowOn(Dispatchers.Main)
+            val numbers = container.widgetStates.map { it.trip?.numbers }.distinctUntilChanged()
+            var shown: RemoteViews? = null
+            combine(drawings, numbers, ::Pair).collect { (drawing, latest) ->
+                if (drawing !== shown) manager.updateAppWidget(id, drawing)
+                shown = drawing
+                // Changes just these texts. Drawing everything replaces the buttons, and a finger that is on one
+                // at that moment misses it.
+                if (latest != null) {
+                    val change = RemoteViews(context.packageName, drawing.layoutId)
+                    change.setNumbers(context, latest)
+                    manager.partiallyUpdateAppWidget(id, change)
+                }
+                onDrawn()
+            }
+        }
     }
+}
+
+private fun RemoteViews.setNumbers(context: Context, numbers: WidgetNumbers) {
+    val speed = numbers.speed?.let { it + " " + context.getString(numbers.speedUnit) }
+    setTextViewText(R.id.widget_speed, speed.orEmpty())
+    setTextViewText(R.id.widget_distance, numbers.distance + " " + context.getString(numbers.distanceUnit))
 }
 
 /** The colors of a theme on the home screen, where Android can neither blur nor draw brushes. */
@@ -190,11 +292,8 @@ private fun Trip(trip: WidgetTrip, palette: Palette, modifier: GlanceModifier) {
             AndroidRemoteViews(timer(context, trip, palette))
         }
         Spacer(GlanceModifier.width(8.dp))
-        Text(
-            text = trip.distance + " " + context.getString(trip.distanceUnit),
-            maxLines = 1,
-            style = TextStyle(palette.color { it.text }, 20.sp, FontWeight.Bold),
-        )
+        // On its own it would take the whole row.
+        Column { AndroidRemoteViews(numbers(context, trip, palette)) }
     }
 }
 
@@ -210,6 +309,17 @@ private fun timer(context: Context, trip: WidgetTrip, palette: Palette): RemoteV
     }
     // The layout itself has colors that follow the phone.
     palette.fixed { it.text }?.let { views.setTextColor(R.id.widget_timer, it.toArgb()) }
+    return views
+}
+
+/** Speed and distance. */
+private fun numbers(context: Context, trip: WidgetTrip, palette: Palette): RemoteViews {
+    val views = RemoteViews(context.packageName, R.layout.widget_numbers)
+    trip.numbers?.let { views.setNumbers(context, it) }
+    palette.fixed { it.text }?.let {
+        views.setTextColor(R.id.widget_speed, it.toArgb())
+        views.setTextColor(R.id.widget_distance, it.toArgb())
+    }
     return views
 }
 

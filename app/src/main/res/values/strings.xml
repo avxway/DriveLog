@@ -39,7 +39,7 @@
     <string name="gps_ready">GPS ready</string>
 
     <string name="tile_start">Start trip</string>
-    <string name="widget_description">Start, pause and stop a trip, and see its time and distance</string>
+    <string name="widget_description">Start, pause and stop a trip, and see its time, speed and distance</string>
 
     <string name="permission_title">Precise location needed</string>
     <string name="permission_body">DriveLog needs your precise location to record your route and speed. Trips are stored only on this phone.</string>

@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.datastore.preferences.preferencesDataStore
 import com.drivelog.app.car.CarControl
 import com.drivelog.app.car.CarTrips
+import com.drivelog.app.controls.screenIsOn
 import com.drivelog.app.controls.widgetStates
 import com.drivelog.app.data.db.AppDatabase
 import com.drivelog.app.data.places.PlaceNames
@@ -91,5 +92,5 @@ class AppContainer(context: Context) {
 
     val carTrips by lazy { CarTrips(settingsRepository.car, tripTracker.state, carControl, applicationScope) }
 
-    val widgetStates by lazy { widgetStates(tripTracker.state, settingsRepository) }
+    val widgetStates by lazy { widgetStates(tripTracker.state, settingsRepository, screenIsOn(appContext)) }
 }

@@ -7,7 +7,10 @@ import com.drivelog.app.data.db.TripPoint
 import com.drivelog.app.data.db.TripPointDao
 import com.drivelog.app.data.db.TripProgress
 import com.drivelog.app.model.FuelRates
+import com.drivelog.app.model.Position
+import com.drivelog.app.model.RouteOutline
 import com.drivelog.app.model.climbMeters
+import com.drivelog.app.model.toOutline
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -84,6 +87,19 @@ class TripRepository(
             val end = tripPointDao.getLast(tripId)?.let { placeOf(it) }
             tripDao.fillInPlaces(tripId, start, end)
         }
+    }
+
+    /** The rough shape of the route of a finished trip, from about a hundred of its points. */
+    suspend fun getOutline(tripId: Long): RouteOutline? {
+        val first = tripPointDao.getFirst(tripId) ?: return null
+        val last = tripPointDao.getLast(tripId) ?: return null
+        val step = (tripPointDao.count(tripId) / 100).coerceAtLeast(1)
+        val between = tripPointDao.getPositions(tripId, step)
+        return buildList {
+            add(Position(first.latitude, first.longitude))
+            addAll(between)
+            add(Position(last.latitude, last.longitude))
+        }.toOutline()
     }
 
     /** Points of a trip in the order they were recorded. */

@@ -82,6 +82,8 @@
     <string name="not_restored">Not all trips could be restored. Check the file and the free storage, then try again.</string>
     <string name="no_file_app">No app found for choosing files</string>
 
+    <string name="stats_empty_title">Nothing to add up yet</string>
+    <string name="stats_empty_body">Your distance and driving time will show up here.</string>
     <string name="weekly">Weekly</string>
     <string name="monthly">Monthly</string>
     <string name="this_week">This week</string>

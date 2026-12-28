@@ -40,9 +40,11 @@ import com.drivelog.app.ui.chart.StaticChart
 import com.drivelog.app.ui.chart.rememberChartMarker
 import com.drivelog.app.ui.chart.rememberValueAxis
 import com.drivelog.app.ui.chart.toProvider
+import com.drivelog.app.ui.glass.EmptyState
 import com.drivelog.app.ui.glass.GlassCard
 import com.drivelog.app.ui.glass.GlassPage
 import com.drivelog.app.ui.glass.GlassTabs
+import com.drivelog.app.ui.glass.drawBars
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
@@ -59,6 +61,12 @@ fun StatsScreen(viewModel: StatsViewModel, unitSystem: UnitSystem, contentPaddin
     var period by rememberSaveable { mutableStateOf(StatsPeriod.WEEK) }
     val stats = loadedStats ?: return
     val periods = stats.byPeriod.getValue(period)
+    if (stats.allTime.tripCount == 0) {
+        EmptyState(R.string.stats_empty_title, R.string.stats_empty_body, contentPadding) { line, accent ->
+            drawBars(line, accent)
+        }
+        return
+    }
 
     GlassPage(R.string.tab_stats, contentPadding) {
         PeriodPicker(period, onSelect = { period = it })

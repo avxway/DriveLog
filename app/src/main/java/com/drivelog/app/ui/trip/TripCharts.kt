@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.drivelog.app.format.formatDuration
@@ -65,6 +66,11 @@ fun TimeChart(
         ChartTheme {
             val line = LineCartesianLayer.rememberLine(
                 fill = remember(color) { LineCartesianLayer.LineFill.single(Fill(color)) },
+                areaFill = remember(color) {
+                    LineCartesianLayer.AreaFill.single(
+                        Fill(Brush.verticalGradient(listOf(color.copy(alpha = 0.32f), color.copy(alpha = 0f)))),
+                    )
+                },
             )
             StaticChart(
                 chart = rememberCartesianChart(

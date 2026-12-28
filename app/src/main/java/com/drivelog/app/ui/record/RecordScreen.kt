@@ -3,14 +3,24 @@ package com.drivelog.app.ui.record
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.keepScreenOn
@@ -127,28 +138,41 @@ private fun Speedometer(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         StatusLine(active, gpsSignal)
-        // Sized to the screen, not to the system font size: it is as large as it can be already.
-        val density = LocalDensity.current
-        Text(
-            text = speed?.let(unitSystem::formatSpeed) ?: stringResource(R.string.no_speed),
-            modifier = Modifier.weight(1f, fill = false),
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = with(density) {
-                TextAutoSize.StepBased(
-                    minFontSize = 48.dp.toSp(),
-                    maxFontSize = 240.dp.toSp(),
-                    stepSize = 4.dp.toSp(),
-                )
-            },
-        )
-        Text(
-            text = stringResource(unitSystem.speedLabel),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.weight(1f, fill = false).aspectRatio(ARC_RATIO)) {
+            SpeedArc(speed ?: 0f, unitSystem, Modifier.matchParentSize())
+            // As large as fits between the ends of the arc.
+            Box(
+                Modifier.fillMaxWidth(0.8f).fillMaxHeight(0.78f).align(BiasAlignment(0f, 0.9f)),
+                contentAlignment = Alignment.Center,
+            ) { SpeedNumber(speed, unitSystem) }
+            Text(
+                text = stringResource(unitSystem.speedLabel),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
+}
+
+@Composable
+private fun SpeedNumber(speed: Float?, unitSystem: UnitSystem) {
+    // Sized to the screen, not to the system font size: it is as large as it can be already.
+    val density = LocalDensity.current
+    Text(
+        text = speed?.let(unitSystem::formatSpeed) ?: stringResource(R.string.no_speed),
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = with(density) {
+            TextAutoSize.StepBased(
+                minFontSize = 48.dp.toSp(),
+                maxFontSize = 240.dp.toSp(),
+                stepSize = 4.dp.toSp(),
+            )
+        },
+    )
 }
 
 @Composable
@@ -228,15 +252,21 @@ private fun Controls(
     var isConfirmingStop by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        val button = Modifier.weight(1f)
-        if (active == null) {
-            BigButton(R.string.start, R.drawable.ic_play, colors.primary.copy(alpha = 0.88f), colors.onPrimary, onStart, button)
-        } else {
-            if (active.status == TrackingStatus.PAUSED) {
-                BigButton(R.string.resume, R.drawable.ic_play, colors.primary.copy(alpha = 0.88f), colors.onPrimary, onResume, button)
-            } else {
-                BigButton(
+    // The new buttons work from the first moment. Without animations in the system settings, they change at once.
+    AnimatedContent(
+        targetState = active?.let { it.status == TrackingStatus.PAUSED },
+        transitionSpec = {
+            fadeIn(tween(180)) + scaleIn(tween(220), initialScale = 0.94f) togetherWith fadeOut(tween(120))
+        },
+        label = "controls",
+    ) { isPaused ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val button = Modifier.weight(1f)
+            val green = colors.primary.copy(alpha = 0.88f)
+            when (isPaused) {
+                null -> BigButton(R.string.start, R.drawable.ic_play, green, colors.onPrimary, onStart, button)
+                true -> BigButton(R.string.resume, R.drawable.ic_play, green, colors.onPrimary, onResume, button)
+                false -> BigButton(
                     R.string.pause,
                     R.drawable.ic_pause,
                     colors.onSurface.copy(alpha = 0.14f),
@@ -245,14 +275,16 @@ private fun Controls(
                     button,
                 )
             }
-            BigButton(
-                R.string.stop,
-                R.drawable.ic_stop,
-                colors.errorContainer.copy(alpha = 0.8f),
-                colors.onErrorContainer,
-                { isConfirmingStop = true },
-                button,
-            )
+            if (isPaused != null) {
+                BigButton(
+                    R.string.stop,
+                    R.drawable.ic_stop,
+                    colors.errorContainer.copy(alpha = 0.8f),
+                    colors.onErrorContainer,
+                    { isConfirmingStop = true },
+                    button,
+                )
+            }
         }
     }
 

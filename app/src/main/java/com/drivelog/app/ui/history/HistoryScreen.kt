@@ -13,12 +13,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,10 +32,13 @@ import com.drivelog.app.format.formatDuration
 import com.drivelog.app.format.formatSpeed
 import com.drivelog.app.format.formatTime
 import com.drivelog.app.format.speedLabel
+import com.drivelog.app.model.RouteOutline
 import com.drivelog.app.model.UnitSystem
+import com.drivelog.app.ui.glass.EmptyState
 import com.drivelog.app.ui.glass.GlassCard
 import com.drivelog.app.ui.glass.PageFade
 import com.drivelog.app.ui.glass.PageTitle
+import com.drivelog.app.ui.glass.drawRoad
 import com.drivelog.app.ui.glass.fadeAtTop
 import com.drivelog.app.ui.glass.forPage
 import com.drivelog.app.ui.glass.raisedGlass
@@ -68,7 +72,10 @@ fun HistoryScreen(
         days.forEach { (day, trips) ->
             stickyHeader(key = "day $day", contentType = "day") { DayHeader(day) }
             items(trips, key = { it.id }, contentType = { "trip" }) { trip ->
-                TripCard(trip, unitSystem, onClick = { onOpenTrip(trip.id) })
+                val outline by produceState(viewModel.loadedOutline(trip.id), trip.id) {
+                    value = viewModel.outline(trip.id)
+                }
+                TripCard(trip, outline, unitSystem, onClick = { onOpenTrip(trip.id) })
             }
         }
     }
@@ -89,33 +96,13 @@ private fun DayHeader(day: LocalDate) {
 }
 
 @Composable
-private fun TripCard(trip: Trip, unitSystem: UnitSystem, onClick: () -> Unit) {
+private fun TripCard(trip: Trip, outline: RouteOutline?, unitSystem: UnitSystem, onClick: () -> Unit) {
     GlassCard(onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = trip.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = unitSystem.formatDistance(trip.totalDistanceMeters) + " " +
-                        stringResource(unitSystem.distanceLabel),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            }
-            trip.route?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Large text needs the room.
+                if (LocalDensity.current.fontScale <= 1.3f) RouteThumbnail(outline)
+                TripHeadline(trip, unitSystem)
             }
             val details = listOfNotNull(
                 formatTime(trip.startTimeMillis),
@@ -137,24 +124,39 @@ private fun TripCard(trip: Trip, unitSystem: UnitSystem, onClick: () -> Unit) {
 }
 
 @Composable
+private fun TripHeadline(trip: Trip, unitSystem: UnitSystem) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = trip.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = unitSystem.formatDistance(trip.totalDistanceMeters) + " " +
+                    stringResource(unitSystem.distanceLabel),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+        trip.route?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 private fun NoTrips(contentPadding: PaddingValues) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(R.string.history_empty_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            text = stringResource(R.string.history_empty_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+    EmptyState(R.string.history_empty_title, R.string.history_empty_body, contentPadding) { line, accent ->
+        drawRoad(line, accent)
     }
 }

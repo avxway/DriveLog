@@ -77,6 +77,19 @@ class TripRepositoryTest {
     }
 
     @Test
+    fun outlineOfALongTripHasFewPointsAndBothEnds() = runTest {
+        val id = repository.startTrip(1_000)
+        assertNull(repository.getOutline(id))
+        val points = List(2_000) { point(id, 1_000L + it).copy(latitude = -22.9 + it * 0.0001) }
+        database.tripDao().insertPoints(points)
+
+        val outline = checkNotNull(repository.getOutline(id))
+        assertTrue("${outline.xs.size} points", outline.xs.size in 50..150)
+        assertEquals("starts in the south", 1f, outline.ys.first(), 0.001f)
+        assertEquals("ends in the north", 0f, outline.ys.last(), 0.001f)
+    }
+
+    @Test
     fun namesOfTheUserAreNeverReplaced() = runTest {
         val id = finishedTrip(10_000)
         repository.fillInPlaces {

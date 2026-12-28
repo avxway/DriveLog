@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown in the list of widgets, and on the home screen until the real one is drawn. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:backgroundTint="@color/widget_preview_surface"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="12dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:text="@string/app_name"
+        android:textColor="@color/widget_preview_text"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/widget_button"
+        android:backgroundTint="@color/widget_preview_accent"
+        android:gravity="center"
+        android:text="@string/start"
+        android:textColor="@color/widget_preview_on_accent"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+</FrameLayout>

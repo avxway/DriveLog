@@ -114,6 +114,54 @@ class TripRecorderTest {
     }
 
     @Test
+    fun resumingCarriesOnWithATripThatWasPausedWhenTheAppWasKilled() = runBlocking {
+        recorder.start()
+        drive(11)
+        recorder.pause()
+        val tripId = active.tripId
+
+        recorder = newRecorder()
+        uptime += 600_000
+        wallClock += 600_000
+        recorder.resume()
+        assertEquals(tripId, active.tripId)
+        assertEquals(TrackingStatus.RECORDING, active.status)
+        drive(6)
+        recorder.stop()
+
+        val trip = repository.completedTrips.first().single()
+        assertEquals(150.0, trip.totalDistanceMeters, 0.5)
+        assertEquals("the pause is left out", 17_000, trip.elapsedDurationMillis)
+    }
+
+    @Test
+    fun stoppingAfterTheAppWasKilledKeepsWhatWasRecorded() = runBlocking {
+        recorder.start()
+        drive(11)
+        recorder.pause()
+
+        recorder = newRecorder()
+        recorder.closeInterruptedTrip()
+
+        assertEquals(TrackingState.Idle, recorder.state.value)
+        assertEquals(100.0, repository.completedTrips.first().single().totalDistanceMeters, 0.5)
+    }
+
+    @Test
+    fun timerBaseOnlyMovesWhilePaused() = runBlocking {
+        recorder.start()
+        assertEquals(uptime, active.timerBase)
+        val base = active.timerBase
+        drive(5)
+        assertEquals(base, active.timerBase)
+        recorder.pause()
+        uptime += 60_000
+        recorder.resume()
+        assertEquals(base + 60_000, active.timerBase)
+        assertEquals(5_000, uptime - active.timerBase)
+    }
+
+    @Test
     fun restoreWithoutAnOpenTripStaysIdle() = runBlocking {
         recorder.restore()
         assertEquals(TrackingState.Idle, recorder.state.value)

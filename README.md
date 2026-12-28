@@ -9,6 +9,7 @@ tracking, no Google Play Services.
 ## What it does
 
 - Records speed, distance, time and route with the phone's own GPS, also with the screen off.
+- Starts, pauses and stops from the app, a home screen widget, the notification or a Quick Settings tile.
 - Pauses by itself at red lights, and carries on if Android closes the app during a trip.
 - Shows each trip on a map, colored by speed, with speed and elevation charts.
 - Adds up your trips per week and month.

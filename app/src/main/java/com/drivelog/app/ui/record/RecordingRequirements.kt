@@ -29,10 +29,14 @@ private enum class Problem { NO_PRECISE_LOCATION, GPS_OFF }
 
 /**
  * Returns the action for the Start button. It asks for whatever recording still needs, explains what
- * is missing, and calls [onReady] once nothing is.
+ * is missing, and calls [onReady] once nothing is, or [onGiveUp] if the user leaves it at that.
  */
 @Composable
-fun rememberStartAction(isGpsEnabled: () -> Boolean, onReady: () -> Unit): () -> Unit {
+fun rememberStartAction(
+    isGpsEnabled: () -> Boolean,
+    onReady: () -> Unit,
+    onGiveUp: () -> Unit = {},
+): () -> Unit {
     val context = LocalContext.current
     val activity = LocalActivity.current
     var problem by rememberSaveable { mutableStateOf<Problem?>(null) }
@@ -55,6 +59,11 @@ fun rememberStartAction(isGpsEnabled: () -> Boolean, onReady: () -> Unit): () ->
         if (missing.isEmpty()) continueStart() else launcher.launch(missing)
     }
 
+    fun giveUp() {
+        problem = null
+        onGiveUp()
+    }
+
     when (problem) {
         Problem.NO_PRECISE_LOCATION -> ProblemDialog(
             title = stringResource(R.string.permission_title),
@@ -69,7 +78,7 @@ fun rememberStartAction(isGpsEnabled: () -> Boolean, onReady: () -> Unit): () ->
             },
             // Android gives no way to tell whether it will still show its dialog, so offer both.
             onTryAgain = ::start,
-            onDismiss = { problem = null },
+            onDismiss = ::giveUp,
         )
 
         Problem.GPS_OFF -> ProblemDialog(
@@ -79,13 +88,17 @@ fun rememberStartAction(isGpsEnabled: () -> Boolean, onReady: () -> Unit): () ->
                 context.openSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
             },
             onTryAgain = null,
-            onDismiss = { problem = null },
+            onDismiss = ::giveUp,
         )
 
         null -> Unit
     }
     return ::start
 }
+
+/** Whether recording can start without asking for anything. */
+fun canRecord(activity: Activity, isGpsEnabled: Boolean): Boolean =
+    isGpsEnabled && missingPermissions(activity, activity).isEmpty()
 
 private fun missingPermissions(context: Context, activity: Activity?): Array<String> = buildList {
     if (!context.isGranted(Manifest.permission.ACCESS_FINE_LOCATION)) {

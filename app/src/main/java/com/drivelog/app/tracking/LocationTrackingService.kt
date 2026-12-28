@@ -52,7 +52,12 @@ class LocationTrackingService : Service() {
             // Android killed the app while recording and has now restarted the service.
             null -> if (enterForeground()) run(startId) { recorder.restore() } else stopSelf(startId)
 
-            ACTION_RESUME -> run(startId) { recorder.resume() }
+            // Without a recording, this is a trip that was paused when Android killed the app.
+            ACTION_RESUME -> if (recorder.state.value != TrackingState.Idle || enterForeground()) {
+                run(startId) { recorder.resume() }
+            } else {
+                stopSelf(startId)
+            }
 
             ACTION_PAUSE -> {
                 run(startId) { recorder.pause() }

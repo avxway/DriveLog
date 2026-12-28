@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import com.drivelog.app.controls.WidgetColors
 import com.drivelog.app.model.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -69,6 +70,20 @@ class LookTest {
             assertReadable(colors.onPrimary, colors.primary)
             assertReadable(colors.onErrorContainer, colors.errorContainer)
             assertReadable(colors.onSecondaryContainer, colors.secondaryContainer)
+        }
+    }
+
+    @Test
+    fun widgetIsReadableInEveryThemeAndOnAnyWallpaper() {
+        AppTheme.entries.flatMap { listOf(it.look(true), it.look(false)) }.distinct().forEach { look ->
+            val colors = WidgetColors(look)
+            listOf(Color.White, Color.Black).forEach { wallpaper ->
+                val surface = colors.surface.copy(alpha = colors.surfaceAlpha).compositeOver(wallpaper)
+                listOf(colors.text, colors.quietText, colors.accent).forEach { assertReadable(it, surface) }
+            }
+            assertReadable(colors.onAccent, colors.accent)
+            assertReadable(colors.onStop, colors.stop)
+            assertReadable(colors.text, colors.pause)
         }
     }
 

@@ -44,6 +44,7 @@ import com.drivelog.app.format.formatDistance
 import com.drivelog.app.format.formatDuration
 import com.drivelog.app.format.formatSpeed
 import com.drivelog.app.format.speedLabel
+import com.drivelog.app.format.statusLabel
 import com.drivelog.app.model.UnitSystem
 import com.drivelog.app.tracking.TrackingState
 import com.drivelog.app.tracking.TrackingStatus
@@ -147,13 +148,12 @@ private fun Speedometer(
 @Composable
 private fun StatusLine(active: TrackingState.Active?) {
     val colors = MaterialTheme.colorScheme
-    val (text, color) = when {
-        active == null -> R.string.ready_to_record to colors.onSurfaceVariant
-        active.status == TrackingStatus.PAUSED -> R.string.status_paused to colors.tertiary
-        !active.isGpsEnabled -> R.string.gps_off to colors.error
-        active.currentSpeedMps == null -> R.string.gps_searching to colors.tertiary
-        active.status == TrackingStatus.AUTO_PAUSED -> R.string.status_auto_paused to colors.tertiary
-        else -> R.string.status_recording to colors.primary
+    val text = active?.statusLabel ?: R.string.ready_to_record
+    val color = when (text) {
+        R.string.ready_to_record -> colors.onSurfaceVariant
+        R.string.gps_off -> colors.error
+        R.string.status_recording -> colors.primary
+        else -> colors.tertiary
     }
     Text(stringResource(text), style = MaterialTheme.typography.titleLarge, color = color)
 }

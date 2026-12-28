@@ -9,6 +9,11 @@ sealed interface TrackingState {
         val tripId: Long,
         val status: TrackingStatus,
         val totals: TripTotals,
+        /**
+         * When the trip would have started had it never been paused, on the elapsedRealtime clock. It stays the
+         * same until the next pause, so a timer that counts from here needs no updates.
+         */
+        val timerBase: Long,
         /** Null while there is no usable GPS signal. */
         val currentSpeedMps: Float?,
         /** False if location is switched off in the system settings. */

@@ -70,9 +70,10 @@ class TripRecorder(
      * Carries on with the trip that was being recorded when Android killed the app, if there is one.
      * The time in between is left out, like a pause.
      */
-    suspend fun restore() = mutex.withLock {
-        if (recording != null) return@withLock
-        val trip = repository.getActiveTrip() ?: return@withLock
+    suspend fun restore() = mutex.withLock { if (recording == null) restoreOpenTrip() }
+
+    private suspend fun restoreOpenTrip() {
+        val trip = repository.getActiveTrip() ?: return
         // If the clock was set back meanwhile, new points must still come after the old ones.
         val time = maxOf(
             wallClock(),
@@ -87,9 +88,13 @@ class TripRecorder(
         )
     }
 
-    suspend fun pause() = change { now -> meter.pause(now) }
+    suspend fun pause() = mutex.withLock { recording?.change { now -> meter.pause(now) } }
 
-    suspend fun resume() = change { now -> meter.resume(now) }
+    /** Also carries on with a paused trip after Android killed the app, like [restore]. */
+    suspend fun resume() = mutex.withLock {
+        val current = recording
+        if (current == null) restoreOpenTrip() else current.change { now -> meter.resume(now) }
+    }
 
     suspend fun stop() = mutex.withLock {
         val current = recording ?: return@withLock
@@ -130,10 +135,9 @@ class TripRecorder(
         publish()
     }
 
-    private suspend fun change(action: Recording.(now: Long) -> Unit) = mutex.withLock {
-        val current = recording ?: return@withLock
-        current.action(elapsedRealtime())
-        save(current, point = null)
+    private suspend fun Recording.change(action: Recording.(now: Long) -> Unit) {
+        action(elapsedRealtime())
+        save(this, point = null)
         publish()
     }
 
@@ -157,6 +161,7 @@ class TripRecorder(
 
     private fun Recording.toState(now: Long): TrackingState.Active {
         val speed = meter.currentSpeedMps(now)
+        val totals = meter.totals(now)
         return TrackingState.Active(
             tripId = tripId,
             status = when {
@@ -164,7 +169,8 @@ class TripRecorder(
                 speed != null && !meter.isMoving -> TrackingStatus.AUTO_PAUSED
                 else -> TrackingStatus.RECORDING
             },
-            totals = meter.totals(now),
+            totals = totals,
+            timerBase = now - totals.elapsedMillis,
             currentSpeedMps = speed,
             isGpsEnabled = isGpsEnabled,
         )

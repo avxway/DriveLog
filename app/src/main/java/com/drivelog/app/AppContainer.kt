@@ -2,6 +2,7 @@ package com.drivelog.app
 
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
+import com.drivelog.app.controls.widgetStates
 import com.drivelog.app.data.db.AppDatabase
 import com.drivelog.app.data.settings.SettingsRepository
 import com.drivelog.app.data.settings.resetSettingsIfCorrupt
@@ -59,4 +60,6 @@ class AppContainer(context: Context) {
     val tripTracker by lazy {
         TripTracker(appContext, tripRecorder, gpsLocationSource, applicationScope)
     }
+
+    val widgetStates by lazy { widgetStates(tripTracker.state, settingsRepository) }
 }

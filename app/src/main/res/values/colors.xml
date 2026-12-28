@@ -6,4 +6,11 @@
     <!-- Changes with the system setting; see values-night. -->
     <color name="window_background_system">@color/window_background_light</color>
     <color name="launcher_background">#FF0B1210</color>
+    <!-- The timer of the widget in the System theme: onSurface in ui/theme/Look.kt. -->
+    <color name="widget_text">#FF0F1512</color>
+    <!-- The widget in the list of widgets, in the colors of Liquid Glass. -->
+    <color name="widget_preview_surface">#FF1A2321</color>
+    <color name="widget_preview_text">#FFFFFFFF</color>
+    <color name="widget_preview_accent">#FF5CE1A5</color>
+    <color name="widget_preview_on_accent">#FF00301D</color>
 </resources>

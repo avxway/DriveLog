@@ -38,6 +38,42 @@
             android:name=".tracking.LocationTrackingService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- What the widget and the tile open to start a trip. In a task of its own, so that the app stays closed. -->
+        <activity
+            android:name=".controls.TripActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Theme.DriveLog.Invisible" />
+
+        <receiver
+            android:name=".controls.TripActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".controls.TripWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/trip_widget" />
+        </receiver>
+
+        <service
+            android:name=".controls.TripTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_record"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

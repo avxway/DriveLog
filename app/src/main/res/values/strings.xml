@@ -37,6 +37,9 @@
     <string name="gps_off">Location is off</string>
     <string name="gps_searching">Searching for GPS</string>
 
+    <string name="tile_start">Start trip</string>
+    <string name="widget_description">Start, pause and stop a trip, and see its time and distance</string>
+
     <string name="permission_title">Precise location needed</string>
     <string name="permission_body">DriveLog needs your precise location to record your route and speed. Trips are stored only on this phone.</string>
     <string name="try_again">Try again</string>

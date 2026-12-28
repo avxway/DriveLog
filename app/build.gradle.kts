@@ -89,6 +89,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
 
+    implementation(libs.androidx.glance.appwidget)
+
     implementation(libs.vico.compose.m3)
     implementation(libs.maplibre.android)
     implementation(libs.backdrop)

@@ -86,6 +86,12 @@ class TripViewModel(
         }
     }
 
+    fun updatePlaces(start: String, end: String) {
+        viewModelScope.launch {
+            tripRepository.updatePlaces(tripId, start.trim().ifEmpty { null }, end.trim().ifEmpty { null })
+        }
+    }
+
     fun delete() {
         viewModelScope.launch { tripRepository.deleteTrip(tripId) }
     }

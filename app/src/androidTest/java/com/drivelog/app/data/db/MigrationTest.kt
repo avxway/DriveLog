@@ -71,6 +71,26 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun everyTripOfVersion2IsKept() = runBlocking {
+        helper.createDatabase(NAME, 2).use { old ->
+            old.addTrip(id = 3, title = "Drive", tag = "Commute", notes = "Notes", List(5) { 20.0 })
+            // Already recalculated.
+            old.execSQL("UPDATE trips SET climbVersion = 1")
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, NAME).build()
+        try {
+            val trip = database.tripDao().getCompleted().single()
+            assertEquals(expectedTrip(3, "Drive", "Commute", "Notes").copy(climbVersion = 1), trip)
+            assertEquals(emptyList<Long>(), database.tripDao().getIdsWithOldClimb())
+            assertEquals("places to look up", listOf(3L), database.tripDao().getIdsWithoutPlaces())
+            assertEquals(5, database.tripPointDao().getForTrip(3).size)
+        } finally {
+            database.close()
+        }
+    }
+
     private fun expectedTrip(id: Long, title: String, tag: String?, notes: String?) = Trip(
         id = id,
         title = title,

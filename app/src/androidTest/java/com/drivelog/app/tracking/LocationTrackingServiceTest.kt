@@ -17,6 +17,7 @@ import com.drivelog.app.MainActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -70,7 +71,9 @@ class LocationTrackingServiceTest {
         waitUntil { state() != null && notification() != null }
         shell("input keyevent KEYCODE_HOME")
 
-        drive(seconds = 5, speed = 20f)
+        // The service takes a moment to listen, and unlike a real GPS this one does not go on by itself.
+        withTimeout(10_000) { while (state()?.currentSpeedMps == null) drive(seconds = 1, speed = 20f) }
+        drive(seconds = 4, speed = 20f)
         waitUntil { state()!!.totals.distanceMeters > 70 }
         assertEquals(20f, state()!!.currentSpeedMps)
         waitUntil { "0.1 km" in text() && "72 km/h" in text() }
@@ -84,7 +87,8 @@ class LocationTrackingServiceTest {
         press("Resume")
         waitUntil { state()?.status == TrackingStatus.RECORDING }
         drive(seconds = 3, speed = 20f)
-        drive(seconds = 2, speed = 0f)
+        // Shows after three seconds.
+        drive(seconds = 5, speed = 0f)
         waitUntil { state()?.status == TrackingStatus.AUTO_PAUSED && title() == "Auto-paused" }
 
         // Older versions of Android do not tell apps when a simulated provider is switched off.

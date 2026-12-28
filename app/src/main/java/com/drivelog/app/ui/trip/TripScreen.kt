@@ -57,9 +57,11 @@ import com.drivelog.app.format.formatDay
 import com.drivelog.app.format.formatDistance
 import com.drivelog.app.format.formatDuration
 import com.drivelog.app.format.formatElevation
+import com.drivelog.app.format.formatRupees
 import com.drivelog.app.format.formatSpeed
 import com.drivelog.app.format.formatTime
 import com.drivelog.app.format.speedLabel
+import com.drivelog.app.model.FuelRates
 import com.drivelog.app.model.SpeedBand
 import com.drivelog.app.model.UnitSystem
 import com.drivelog.app.ui.glass.BackButton
@@ -81,6 +83,7 @@ import java.time.ZoneId
 fun TripScreen(
     viewModel: TripViewModel,
     unitSystem: UnitSystem,
+    fuelRates: FuelRates?,
     contentPadding: PaddingValues,
     onBack: () -> Unit,
 ) {
@@ -102,7 +105,11 @@ fun TripScreen(
     GlassScene(
         content = {
             GlassBackground()
-            if (loaded != null) TripContent(loaded.trip, loaded.track, unitSystem, contentPadding)
+            if (loaded != null) {
+                // Trips from before the fuel settings were made count with today's.
+                val fuelCost = (loaded.trip.fuelRates ?: fuelRates)?.costOf(loaded.trip.totalDistanceMeters)
+                TripContent(loaded.trip, loaded.track, unitSystem, fuelCost, contentPadding)
+            }
         },
     ) {
         BackButton(onBack, contentPadding)
@@ -127,7 +134,12 @@ private fun TripActions(trip: Trip, viewModel: TripViewModel) {
     GlassIconButton(R.drawable.ic_delete, R.string.delete, onClick = { isDeleting = true })
 
     if (isEditing) {
-        EditTripDialog(trip, onSave = viewModel::updateDetails, onClose = { isEditing = false })
+        EditTripDialog(
+            trip = trip,
+            onSave = viewModel::updateDetails,
+            onSavePlaces = viewModel::updatePlaces,
+            onClose = { isEditing = false },
+        )
     }
     if (isDeleting) {
         GlassDialog(
@@ -187,12 +199,13 @@ private fun TripContent(
     trip: Trip,
     track: TripTrack,
     unitSystem: UnitSystem,
+    fuelCost: Double?,
     contentPadding: PaddingValues,
 ) {
     // Buttons float above whatever is at the top.
     val top = contentPadding.calculateTopPadding() + FloatingRowHeight
     if (track.segments.isEmpty()) {
-        TripDetails(trip, track, unitSystem, contentPadding.forPage(top))
+        TripDetails(trip, track, unitSystem, fuelCost, contentPadding.forPage(top))
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -207,7 +220,7 @@ private fun TripContent(
                     SpeedLegend(unitSystem, contentPadding.forPage(top = 8.dp))
                 }
                 // The buttons at the end float above this half.
-                TripDetails(trip, track, unitSystem, contentPadding.forPage(top), Modifier.weight(1f))
+                TripDetails(trip, track, unitSystem, fuelCost, contentPadding.forPage(top), Modifier.weight(1f))
             }
         } else {
             Column(Modifier.fillMaxSize()) {
@@ -217,6 +230,7 @@ private fun TripContent(
                     trip,
                     track,
                     unitSystem,
+                    fuelCost,
                     contentPadding.forPage(top = PageFade),
                     Modifier.weight(0.55f).fadeAtTop(),
                 )
@@ -261,6 +275,7 @@ private fun TripDetails(
     trip: Trip,
     track: TripTrack,
     unitSystem: UnitSystem,
+    fuelCost: Double?,
     padding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -272,7 +287,7 @@ private fun TripDetails(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Description(trip)
-        GlassCard { Metrics(trip, unitSystem) }
+        GlassCard { Metrics(trip, unitSystem, fuelCost) }
         track.speed?.let { series ->
             TimeChart(
                 title = chartTitle(R.string.speed, unitSystem.speedLabel),
@@ -313,6 +328,7 @@ private fun Description(trip: Trip) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { heading() },
         )
+        trip.route?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         Text(day, style = MaterialTheme.typography.titleMedium)
         Text(
             text = listOfNotNull(formatTime(trip.startTimeMillis) + end, trip.tag)
@@ -325,7 +341,7 @@ private fun Description(trip: Trip) {
 }
 
 @Composable
-private fun Metrics(trip: Trip, unitSystem: UnitSystem) {
+private fun Metrics(trip: Trip, unitSystem: UnitSystem, fuelCost: Double?) {
     val distanceUnit = stringResource(unitSystem.distanceLabel)
     val speedUnit = stringResource(unitSystem.speedLabel)
     val elevationUnit = stringResource(unitSystem.elevationLabel)
@@ -348,6 +364,7 @@ private fun Metrics(trip: Trip, unitSystem: UnitSystem) {
             unitSystem.formatElevation(trip.elevationGainMeters) + " " + elevationUnit,
             cell,
         )
+        if (fuelCost != null) Metric(R.string.fuel_cost, formatRupees(fuelCost), cell)
     }
 }
 

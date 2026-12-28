@@ -8,14 +8,18 @@ import com.drivelog.app.data.db.AppDatabase
 import com.drivelog.app.data.db.TripPoint
 import com.drivelog.app.data.db.TripProgress
 import com.drivelog.app.data.trip.TripRepository
+import com.drivelog.app.model.FuelRates
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +43,62 @@ class TripRepositoryTest {
 
     @After
     fun tearDown() = database.close()
+
+    private suspend fun trip(id: Long) = checkNotNull(repository.observeTrip(id).first())
+
+    @Test
+    fun missingPlacesAreLookedUpOnceAndNewestFirst() = runTest {
+        assertFalse(repository.needsPlaces.first())
+        val old = finishedTrip(10_000)
+        val new = finishedTrip(50_000)
+        assertTrue(repository.needsPlaces.first())
+
+        repository.fillInPlaces { "at ${it.timestampMillis}" }
+
+        assertEquals("at 10100", trip(old).startPlace)
+        assertEquals("at 50100", trip(new).endPlace)
+        assertFalse(repository.needsPlaces.first())
+        repository.fillInPlaces { error("nothing is missing") }
+    }
+
+    @Test
+    fun aFailedLookupKeepsWhatIsThereForLater() = runTest {
+        val old = finishedTrip(10_000)
+        val new = finishedTrip(50_000)
+        try {
+            repository.fillInPlaces { if (it.tripId == old) throw IOException("offline") else "Leme" }
+            fail("should pass the error on")
+        } catch (_: IOException) {
+        }
+
+        assertEquals("Leme", trip(new).route)
+        assertNull(trip(old).route)
+        assertTrue(repository.needsPlaces.first())
+    }
+
+    @Test
+    fun namesOfTheUserAreNeverReplaced() = runTest {
+        val id = finishedTrip(10_000)
+        repository.fillInPlaces {
+            // The user is faster than the server.
+            repository.updatePlaces(id, "Home", null)
+            "Leme"
+        }
+        assertEquals("Home", trip(id).startPlace)
+        assertNull(trip(id).endPlace)
+    }
+
+    @Test
+    fun newTripsKeepTheFuelRatesOfTheirDay() = runTest {
+        var rates: FuelRates? = FuelRates(15.0, 95.0)
+        val repository = TripRepository(database.tripDao(), database.tripPointDao(), { rates }) { "Trip" }
+        val id = repository.startTrip(1_000)
+        rates = FuelRates(12.0, 110.0)
+
+        assertEquals(FuelRates(15.0, 95.0), trip(id).fuelRates)
+        rates = null
+        assertNull(trip(repository.startTrip(5_000)).fuelRates)
+    }
 
     @Test
     fun activeTripIsHiddenFromHistoryUntilItIsFinished() = runTest {
@@ -128,8 +188,8 @@ class TripRepositoryTest {
 
     private fun point(tripId: Long, timestampMillis: Long) = TripPoint(
         tripId = tripId,
-        latitude = 28.6139,
-        longitude = 77.2090,
+        latitude = -22.9465,
+        longitude = -43.1825,
         timestampMillis = timestampMillis,
         speedMps = 12.5f,
         altitudeMeters = 216.0,

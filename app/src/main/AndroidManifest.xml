@@ -8,6 +8,19 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- For the map, and for the names of the places where trips start and end. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- These are only asked for when a car is chosen in Settings, to start trips when it connects. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+
     <!-- The map library asks for this but never uses it. -->
     <uses-permission
         android:name="android.permission.ACCESS_WIFI_STATE"
@@ -51,6 +64,17 @@
         <receiver
             android:name=".controls.TripActionReceiver"
             android:exported="false" />
+
+        <!-- Turned on by the app once a car is chosen. Bluetooth is not part of the system process, so exported. -->
+        <receiver
+            android:name=".car.CarReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".controls.TripWidgetReceiver"

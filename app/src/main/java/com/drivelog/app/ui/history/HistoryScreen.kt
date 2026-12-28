@@ -109,6 +109,14 @@ private fun TripCard(trip: Trip, unitSystem: UnitSystem, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
+            trip.route?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             val details = listOfNotNull(
                 formatTime(trip.startTimeMillis),
                 formatDuration(trip.elapsedDurationMillis),

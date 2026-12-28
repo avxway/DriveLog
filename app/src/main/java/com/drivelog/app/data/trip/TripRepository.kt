@@ -6,6 +6,7 @@ import com.drivelog.app.data.db.TripDao
 import com.drivelog.app.data.db.TripPoint
 import com.drivelog.app.data.db.TripPointDao
 import com.drivelog.app.data.db.TripProgress
+import com.drivelog.app.model.FuelRates
 import com.drivelog.app.model.climbMeters
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 class TripRepository(
     private val tripDao: TripDao,
     private val tripPointDao: TripPointDao,
+    private val fuelRates: suspend () -> FuelRates? = { null },
     private val defaultTitle: (startTimeMillis: Long) -> String,
 ) {
 
@@ -28,15 +30,19 @@ class TripRepository(
     suspend fun getLastPointTime(tripId: Long): Long? = tripPointDao.getLastTimestamp(tripId)
 
     /** Creates an active trip with a default title and returns its id. */
-    suspend fun startTrip(startTimeMillis: Long): Long =
-        tripDao.insert(
+    suspend fun startTrip(startTimeMillis: Long): Long {
+        val fuel = fuelRates()
+        return tripDao.insert(
             Trip(
                 title = defaultTitle(startTimeMillis),
                 startTimeMillis = startTimeMillis,
                 isActive = true,
                 climbVersion = CURRENT_CLIMB_VERSION,
+                fuelKmPerLiter = fuel?.kmPerLiter,
+                fuelPricePerLiter = fuel?.pricePerLiter,
             ),
         )
+    }
 
     /**
      * Calculates the climb of older trips again, because it was often too low or 0 before. Nothing else in them
@@ -60,6 +66,25 @@ class TripRepository(
 
     suspend fun updateDetails(tripId: Long, title: String, tag: String?, notes: String?) =
         tripDao.updateDetails(tripId, title, tag, notes)
+
+    /** Saves names that the user has entered. */
+    suspend fun updatePlaces(tripId: Long, start: String?, end: String?) =
+        tripDao.updatePlaces(tripId, start, end)
+
+    /** Whether the places of any finished trip still have to be looked up. */
+    val needsPlaces: Flow<Boolean> = tripDao.observeNeedsPlaces().distinctUntilChanged()
+
+    /**
+     * Asks [placeOf] for the names of all places that are still missing. If it throws, the names found so far are
+     * kept and the rest stay missing.
+     */
+    suspend fun fillInPlaces(placeOf: suspend (TripPoint) -> String?) {
+        for (tripId in tripDao.getIdsWithoutPlaces()) {
+            val start = tripPointDao.getFirst(tripId)?.let { placeOf(it) }
+            val end = tripPointDao.getLast(tripId)?.let { placeOf(it) }
+            tripDao.fillInPlaces(tripId, start, end)
+        }
+    }
 
     /** Points of a trip in the order they were recorded. */
     suspend fun getPoints(tripId: Long): List<TripPoint> = tripPointDao.getForTrip(tripId)

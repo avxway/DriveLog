@@ -27,12 +27,19 @@ import com.drivelog.app.ui.glass.GlassDialog
 fun EditTripDialog(
     trip: Trip,
     onSave: (title: String, tag: String, notes: String) -> Unit,
+    onSavePlaces: (start: String, end: String) -> Unit,
     onClose: () -> Unit,
 ) {
     var title by rememberSaveable { mutableStateOf(trip.title) }
     var tag by rememberSaveable { mutableStateOf(trip.tag.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf(trip.notes.orEmpty()) }
+    // The names may be looked up while the dialog is open. They must not count as a change by the user.
+    val oldStart = rememberSaveable { trip.startPlace.orEmpty() }
+    val oldEnd = rememberSaveable { trip.endPlace.orEmpty() }
+    var start by rememberSaveable { mutableStateOf(oldStart) }
+    var end by rememberSaveable { mutableStateOf(oldEnd) }
     val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+    val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
     val fieldShape = RoundedCornerShape(16.dp)
 
     GlassDialog(
@@ -40,6 +47,7 @@ fun EditTripDialog(
         onDismiss = onClose,
         confirm = DialogButton(stringResource(R.string.save), isEnabled = title.isNotBlank()) {
             onSave(title, tag, notes)
+            if (start != oldStart || end != oldEnd) onSavePlaces(start, end)
             onClose()
         },
         cancel = DialogButton(stringResource(R.string.cancel), onClick = onClose),
@@ -72,6 +80,22 @@ fun EditTripDialog(
                         )
                     }
                 }
+                OutlinedTextField(
+                    value = start,
+                    onValueChange = { start = it },
+                    label = { Text(stringResource(R.string.start_place)) },
+                    keyboardOptions = words,
+                    shape = fieldShape,
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = end,
+                    onValueChange = { end = it },
+                    label = { Text(stringResource(R.string.end_place)) },
+                    keyboardOptions = words,
+                    shape = fieldShape,
+                    singleLine = true,
+                )
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },

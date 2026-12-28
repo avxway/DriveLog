@@ -6,11 +6,15 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.drivelog.app.data.db.AppDatabase
 import com.drivelog.app.data.db.Trip
 import com.drivelog.app.data.db.TripPoint
+import com.drivelog.app.model.FuelRates
 import java.io.StringWriter
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,6 +41,52 @@ class BackupRepositoryTest {
 
         assertEquals(RestoreResult(restored = 2, alreadyPresent = 0), result)
         assertEquals(phone.contents(), otherPhone.contents())
+    }
+
+    @Test
+    fun placesAndFuelSurviveToo() = runTest {
+        val id = phone.addTrip(start = 1_000)
+        phone.tripDao().updatePlaces(id, "Leme", null)
+        phone.tripDao().insert(
+            Trip(
+                title = "Fuel",
+                startTimeMillis = 9_000,
+                endTimeMillis = 10_000,
+                fuelKmPerLiter = 15.5,
+                fuelPricePerLiter = 94.72,
+            ),
+        )
+
+        BackupRepository(otherPhone).restoreBackup(phone.backUp()::reader)
+
+        assertEquals(phone.contents(), otherPhone.contents())
+        val (first, second) = otherPhone.contents().map { it.first }
+        assertEquals("Leme", first.startPlace)
+        assertFalse(first.needsPlaces)
+        assertEquals(FuelRates(15.5, 94.72), second.fuelRates)
+        assertTrue(second.needsPlaces)
+    }
+
+    /** The same text that version 0.1.1 writes. */
+    @Test
+    fun backupsOfVersion1CanStillBeRestored() = runTest {
+        val old = """{"format":"drivelog-backup","version":1,"trips":[{"title":"Old trip","tag":null,""" +
+            """"notes":"Notes","startTimeMillis":1000,"endTimeMillis":3000,"totalDistanceMeters":1234.5678,""" +
+            """"elapsedDurationMillis":2000,"movingDurationMillis":1900,"avgSpeedMps":12.3,"maxSpeedMps":0.1,""" +
+            """"elevationGainMeters":9.87,"points":[[1000,45.5,7.25,12.3,210.0,4.7,359.9],""" +
+            """[2000,46.5,7.25,12.3,210.0,4.7,359.9]]}]}"""
+
+        assertEquals(RestoreResult(1, 0), BackupRepository(phone).restoreBackup(old::reader))
+
+        val (trip, points) = phone.contents().single()
+        assertEquals("Old trip", trip.title)
+        assertEquals(1_234.5678, trip.totalDistanceMeters, 0.0)
+        assertEquals(12.3f, trip.avgSpeedMps)
+        assertEquals("the climb is still to be recalculated", 0, trip.climbVersion)
+        assertTrue("and the places to be looked up", trip.needsPlaces)
+        assertNull(trip.fuelRates)
+        assertEquals(listOf(45.5, 46.5), points.map { it.latitude })
+        assertEquals(RestoreResult(0, 1), BackupRepository(phone).restoreBackup(old::reader))
     }
 
     @Test
@@ -71,7 +121,7 @@ class BackupRepositoryTest {
             "{}",
             """{"format":"other","version":1,"trips":[]}""",
             """{"trips":[]}""",
-            backup.replace("\"version\":1", "\"version\":99"),
+            backup.replace("\"version\":2", "\"version\":99").also { assertNotEquals(backup, it) },
             backup.dropLast(40),
             backup.replace("\"startTimeMillis\":9000", "\"startTimeMillis\":\"soon\""),
             backup.replace("\"endTimeMillis\"", "\"other\""),

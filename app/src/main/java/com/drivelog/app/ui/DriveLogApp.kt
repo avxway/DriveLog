@@ -179,6 +179,7 @@ private fun Pages(
                     ),
                 ),
                 unitSystem = currentSettings.unitSystem,
+                fuelRates = currentSettings.fuelRates,
                 contentPadding = padding,
                 // Popping by route makes a double tap harmless.
                 onBack = { navController.popBackStack(TRIP_ROUTE, inclusive = true) },

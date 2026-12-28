@@ -29,7 +29,12 @@ class MainActivity : ComponentActivity() {
     private val container get() = (application as DriveLogApplication).container
 
     private val settingsViewModel: SettingsViewModel by viewModels {
-        SettingsViewModel.factory(container.settingsRepository, container.fileTransfer)
+        SettingsViewModel.factory(
+            container.settingsRepository,
+            container.fileTransfer,
+            container.autoBackups,
+            container.carControl,
+        )
     }
 
     private var hasContent = false

@@ -11,10 +11,13 @@ tracking, no Google Play Services.
 - Records speed, distance, time and route with the phone's own GPS, also with the screen off. The Record page
   shows when the GPS is ready.
 - Starts, pauses and stops from the app, a home screen widget, the notification or a Quick Settings tile.
+- Starts and stops by itself when the phone connects to your car's Bluetooth, if you turn that on.
 - Pauses by itself at red lights, and carries on if Android closes the app during a trip.
 - Shows each trip on a map, colored by speed, with speed and elevation charts.
+- Names the places where a trip starts and ends, and shows what the fuel has cost in rupees.
 - Adds up your trips per week and month.
-- Exports trips as GPX or GeoJSON, and backs up and restores all trips as a file.
+- Exports trips as GPX or GeoJSON, and backs up and restores all trips as a file, also every day or week by
+  itself.
 - Kilometers or miles, and five themes: Liquid Glass, System, Light, Dark and AMOLED.
 
 ## Install
@@ -27,12 +30,24 @@ Android 12.
 
 ## Privacy
 
-Trips are stored only on your phone. DriveLog goes online for one thing: when you open a trip, the map is
-downloaded from [OpenFreeMap](https://openfreemap.org), whose server can then see which area you are
-looking at. Without a connection, everything but the map still works.
+Trips are stored only on your phone. DriveLog goes online for two things, both from
+[OpenFreeMap](https://openfreemap.org), a free map service that needs no account:
 
-Trips are not part of Android's cloud backup. To move them to another phone, use **Settings > Back up
-trips**.
+- **The map**, when you open a trip. The server can then see which area you are looking at.
+- **The names of places** where your trips start and end. After a trip, the app downloads the map squares around
+  its start and its end and finds the names on your phone. The server can see which squares, each at least
+  about 10 km wide, but not your position or route. Trips from before this feature are looked up once too. To never do
+  this, turn off **Settings > Place names**.
+
+As with any website, the server also sees your internet address. Without a connection, everything but the map
+still works, and missing names are looked up later.
+
+Starting trips with your car is off until you choose your car in Settings. Only then does DriveLog ask to see
+your paired Bluetooth devices, and for location "all the time", which Android requires for starting while the app
+is closed. You can refuse the second: a notification then asks you to start the trip with a tap.
+
+Trips are not part of Android's cloud backup. To move them to another phone, use **Settings > Back up trips**.
+Automatic backups go to the folder that you choose. If that folder belongs to a cloud app, your trips end up there.
 
 ## Build it yourself
 

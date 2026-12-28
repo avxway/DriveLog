@@ -55,9 +55,17 @@ class TripMeter(initial: TripTotals = TripTotals()) {
 
     val isPaused: Boolean get() = resumedAt == null
 
-    /** Whether the car was moving at the last good fix. False while auto-paused. */
+    /** Whether the car was moving at the last good fix. */
     var isMoving = false
         private set
+
+    private var stoppedAt: Long? = null
+
+    /**
+     * Whether the car has been standing for long enough to say so. Counting stops at once, but a status that
+     * changes at every short stop or slow turn would only distract.
+     */
+    fun isAutoPaused(now: Long): Boolean = !isMoving && stoppedAt?.let { now - it >= AUTO_PAUSE_MILLIS } ?: false
 
     /** Starts the meter, or restarts it after [pause]. */
     fun resume(now: Long) {
@@ -72,6 +80,7 @@ class TripMeter(initial: TripTotals = TripTotals()) {
         lastFix = null
         forgetJumps()
         isMoving = false
+        stoppedAt = null
         altitudeFilter.restart()
         elevation.restart()
     }
@@ -148,6 +157,7 @@ class TripMeter(initial: TripTotals = TripTotals()) {
     private fun accept(fix: LocationFix, speedMps: Float) {
         lastFix = fix
         isMoving = speedMps >= MIN_MOVING_SPEED_MPS
+        stoppedAt = if (isMoving) null else stoppedAt ?: fix.elapsedRealtimeMillis
         lastSpeedMps = if (isMoving) speedMps else 0f
         val altitude = altitudeFilter.add(
             altitudeMeters = fix.altitudeMeters,
@@ -187,6 +197,9 @@ class TripMeter(initial: TripTotals = TripTotals()) {
 
         /** Below this, about 1.8 km/h, the car counts as standing still. */
         const val MIN_MOVING_SPEED_MPS = 0.5f
+
+        /** How long the car has to stand still until the trip shows as auto-paused. */
+        const val AUTO_PAUSE_MILLIS = 3_000L
 
         /** Fixes normally arrive every second. Anything longer than this is a gap. */
         const val MAX_GAP_MILLIS = 10_000L

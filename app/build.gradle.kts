@@ -90,6 +90,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.work.runtime)
 
     implementation(libs.vico.compose.m3)
     implementation(libs.maplibre.android)

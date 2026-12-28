@@ -91,6 +91,8 @@ class TripWidgetTest {
     @Test
     fun followsTheRecordingAndControlsIt() = runBlocking {
         waitUntil { "Start" in texts() }
+        // Otherwise the start below finishes a trip that an earlier run has left open, as a second new one.
+        tracker.finishInterruptedTrip()
         val before = container.tripRepository.completedTrips.first().map { it.id }.toSet()
 
         // Started from the app, which is then left.
@@ -148,7 +150,8 @@ class TripWidgetTest {
 
     private fun texts(): List<String> = views().filterIsInstance<TextView>().map { it.text.toString() }
 
-    private fun timer() = views().filterIsInstance<Chronometer>().single()
+    /** On the main thread, where the widget is never half redrawn. */
+    private fun timer() = onMain { views().filterIsInstance<Chronometer>().single() }
 
     private fun press(label: String) = instrumentation.runOnMainSync {
         val text = views().single { it is TextView && it.text.toString() == label }

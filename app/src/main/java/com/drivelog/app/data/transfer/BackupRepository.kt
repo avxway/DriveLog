@@ -120,6 +120,11 @@ class BackupRepository(private val database: AppDatabase) {
         name("avgSpeedMps").value(trip.avgSpeedMps as Number)
         name("maxSpeedMps").value(trip.maxSpeedMps as Number)
         name("elevationGainMeters").value(trip.elevationGainMeters)
+        name("startPlace").value(trip.startPlace)
+        name("endPlace").value(trip.endPlace)
+        name("needsPlaces").value(trip.needsPlaces)
+        name("fuelKmPerLiter").value(trip.fuelKmPerLiter)
+        name("fuelPricePerLiter").value(trip.fuelPricePerLiter)
         name("points").beginArray()
         for (point in points) {
             beginArray()
@@ -148,6 +153,12 @@ class BackupRepository(private val database: AppDatabase) {
         var averageSpeed = 0f
         var maxSpeed = 0f
         var elevationGain = 0.0
+        // These came with version 2.
+        var startPlace: String? = null
+        var endPlace: String? = null
+        var needsPlaces = true
+        var kmPerLiter: Double? = null
+        var pricePerLiter: Double? = null
         val points = mutableListOf<TripPoint>()
 
         beginObject()
@@ -164,6 +175,11 @@ class BackupRepository(private val database: AppDatabase) {
                 "avgSpeedMps" -> averageSpeed = nextDouble().toFloat()
                 "maxSpeedMps" -> maxSpeed = nextDouble().toFloat()
                 "elevationGainMeters" -> elevationGain = nextDouble()
+                "startPlace" -> startPlace = nextStringOrNull()
+                "endPlace" -> endPlace = nextStringOrNull()
+                "needsPlaces" -> needsPlaces = nextBoolean()
+                "fuelKmPerLiter" -> kmPerLiter = nextDoubleOrNull()
+                "fuelPricePerLiter" -> pricePerLiter = nextDoubleOrNull()
                 "points" -> {
                     beginArray()
                     while (hasNext()) points += readPoint()
@@ -188,6 +204,11 @@ class BackupRepository(private val database: AppDatabase) {
             avgSpeedMps = averageSpeed,
             maxSpeedMps = maxSpeed,
             elevationGainMeters = elevationGain,
+            startPlace = startPlace,
+            endPlace = endPlace,
+            needsPlaces = needsPlaces,
+            fuelKmPerLiter = kmPerLiter,
+            fuelPricePerLiter = pricePerLiter,
         )
         return TripWithPoints(trip, points)
     }
@@ -219,8 +240,18 @@ class BackupRepository(private val database: AppDatabase) {
             nextString()
         }
 
+    private fun JsonReader.nextDoubleOrNull(): Double? =
+        if (peek() == JsonToken.NULL) {
+            nextNull()
+            null
+        } else {
+            nextDouble()
+        }
+
     private companion object {
         const val FORMAT = "drivelog-backup"
-        const val VERSION = 1
+
+        /** Version 2 added places and fuel. */
+        const val VERSION = 2
     }
 }

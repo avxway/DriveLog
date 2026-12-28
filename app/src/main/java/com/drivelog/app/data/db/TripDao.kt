@@ -28,6 +28,24 @@ interface TripDao {
     @Query("UPDATE trips SET title = :title, tag = :tag, notes = :notes WHERE id = :tripId")
     suspend fun updateDetails(tripId: Long, title: String, tag: String?, notes: String?)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM trips WHERE isActive = 0 AND needsPlaces = 1)")
+    fun observeNeedsPlaces(): Flow<Boolean>
+
+    /** The newest first, because that is what the user looks at. */
+    @Query("SELECT id FROM trips WHERE isActive = 0 AND needsPlaces = 1 ORDER BY startTimeMillis DESC")
+    suspend fun getIdsWithoutPlaces(): List<Long>
+
+    /** Saves what was looked up, unless the user has entered something meanwhile. */
+    @Query(
+        "UPDATE trips SET startPlace = :start, endPlace = :end, needsPlaces = 0 " +
+            "WHERE id = :tripId AND needsPlaces = 1",
+    )
+    suspend fun fillInPlaces(tripId: Long, start: String?, end: String?)
+
+    /** Saves what the user has entered. It is not looked up again. */
+    @Query("UPDATE trips SET startPlace = :start, endPlace = :end, needsPlaces = 0 WHERE id = :tripId")
+    suspend fun updatePlaces(tripId: Long, start: String?, end: String?)
+
     @Query("SELECT id FROM trips WHERE isActive = 0 AND climbVersion < $CURRENT_CLIMB_VERSION")
     suspend fun getIdsWithOldClimb(): List<Long>
 

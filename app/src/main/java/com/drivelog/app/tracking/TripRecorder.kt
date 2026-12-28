@@ -166,7 +166,7 @@ class TripRecorder(
             tripId = tripId,
             status = when {
                 meter.isPaused -> TrackingStatus.PAUSED
-                speed != null && !meter.isMoving -> TrackingStatus.AUTO_PAUSED
+                speed != null && meter.isAutoPaused(now) -> TrackingStatus.AUTO_PAUSED
                 else -> TrackingStatus.RECORDING
             },
             totals = totals,

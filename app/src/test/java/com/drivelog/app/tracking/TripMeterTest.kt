@@ -29,6 +29,28 @@ class TripMeterTest {
     }
 
     @Test
+    fun showsAsAutoPausedOnlyAfterStandingForThreeSeconds() {
+        fun shown(seconds: Int) = meter.isAutoPaused(seconds * 1_000L)
+        assertFalse("no position yet", shown(5))
+        meter.add(fix(5, meters = 0.0, speed = 10f))
+        assertFalse(shown(5))
+        for (s in 6..9) meter.add(fix(s, meters = 10.0, speed = 0f))
+        assertFalse(meter.isMoving)
+        assertFalse(shown(8))
+        assertTrue(shown(9))
+
+        // Creeping forward for a moment starts the wait again.
+        meter.add(fix(10, meters = 11.0, speed = 1f))
+        assertFalse(shown(20))
+        meter.add(fix(11, meters = 11.0, speed = 0f))
+        assertFalse(shown(13))
+        assertTrue(shown(14))
+
+        meter.pause(15_000)
+        assertFalse("paused by hand", shown(30))
+    }
+
+    @Test
     fun fixesWorseThanTwentyMetersAreDropped() {
         assertTrue(meter.add(fix(0, meters = 0.0)))
         assertFalse(meter.add(fix(1, meters = 500.0, speed = 90f, accuracy = 20.1f)))

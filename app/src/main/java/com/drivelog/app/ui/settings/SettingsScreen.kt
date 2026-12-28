@@ -67,7 +67,25 @@ fun SettingsScreen(
                 ),
             ) { GlassSwitch(settings.keepScreenOn) }
         }
-        Section(R.string.settings_backup) { BackupRows(viewModel) }
+        Section(R.string.settings_trips) {
+            FuelRow(settings.fuelRates, viewModel::setFuelRates)
+            Divider()
+            SettingRow(
+                title = R.string.show_places,
+                detail = R.string.show_places_detail,
+                modifier = Modifier.toggleable(
+                    value = settings.showPlaces,
+                    role = Role.Switch,
+                    onValueChange = viewModel::setShowPlaces,
+                ),
+            ) { GlassSwitch(settings.showPlaces) }
+        }
+        Section(R.string.settings_car) { CarRows(settings.car, viewModel.carControl, viewModel::setCar) }
+        Section(R.string.settings_backup) {
+            BackupRows(viewModel)
+            Divider()
+            AutoBackupRow(settings.autoBackup, settings.lastBackup, viewModel::setAutoBackup)
+        }
         Section(R.string.settings_about) {
             SettingAction(R.string.about, R.string.about_detail, onClick = onOpenAbout)
             Divider()
@@ -112,21 +130,30 @@ private fun Option(
             role = Role.RadioButton,
             onClick = onSelect,
         ),
-    ) {
-        if (isSelected) {
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
+    ) { if (isSelected) SelectedMark() }
+}
+
+@Composable
+fun SelectedMark() {
+    Icon(
+        painter = painterResource(R.drawable.ic_check),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable
 fun SettingAction(
     @StringRes title: Int,
     @StringRes detail: Int,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) = SettingAction(title, stringResource(detail), enabled, onClick)
+
+@Composable
+fun SettingAction(
+    @StringRes title: Int,
+    detail: String,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
@@ -139,11 +166,19 @@ fun SettingAction(
     )
 }
 
-/** The whole row is the touch target, through [modifier]. */
 @Composable
 fun SettingRow(
     @StringRes title: Int,
     @StringRes detail: Int,
+    modifier: Modifier = Modifier,
+    state: @Composable () -> Unit = {},
+) = SettingRow(title, stringResource(detail), modifier, state)
+
+/** The whole row is the touch target, through [modifier]. */
+@Composable
+fun SettingRow(
+    @StringRes title: Int,
+    detail: String,
     modifier: Modifier = Modifier,
     state: @Composable () -> Unit = {},
 ) {
@@ -158,7 +193,7 @@ fun SettingRow(
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = stringResource(detail),
+                text = detail,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

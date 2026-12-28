@@ -6,11 +6,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.drivelog.app.car.CarControl
 import com.drivelog.app.data.settings.SettingsRepository
+import com.drivelog.app.data.transfer.AutoBackups
 import com.drivelog.app.data.transfer.FileTransfer
 import com.drivelog.app.data.transfer.InvalidBackupException
 import com.drivelog.app.data.transfer.RestoreResult
 import com.drivelog.app.model.AppTheme
+import com.drivelog.app.model.AutoBackup
+import com.drivelog.app.model.BackupResult
+import com.drivelog.app.model.Car
+import com.drivelog.app.model.FuelRates
 import com.drivelog.app.model.UnitSystem
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +29,19 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class SettingsState(val theme: AppTheme, val unitSystem: UnitSystem, val keepScreenOn: Boolean)
+data class SettingsState(
+    val theme: AppTheme,
+    val unitSystem: UnitSystem,
+    val keepScreenOn: Boolean,
+    /** Null if fuel costs are off. */
+    val fuelRates: FuelRates?,
+    val showPlaces: Boolean,
+    /** Null if trips only start by hand. */
+    val car: Car?,
+    /** Null if automatic backups are off. */
+    val autoBackup: AutoBackup?,
+    val lastBackup: BackupResult?,
+)
 
 /** How a backup or restore went. */
 sealed interface BackupMessage {
@@ -32,21 +50,26 @@ sealed interface BackupMessage {
     data object NotSaved : BackupMessage
     data object NotABackup : BackupMessage
     data object NotRestored : BackupMessage
+    data object NoFolderAccess : BackupMessage
 }
 
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val fileTransfer: FileTransfer,
+    private val autoBackups: AutoBackups,
+    val carControl: CarControl,
 ) : ViewModel() {
 
     /** Null until the saved settings have been read. */
     val settings: StateFlow<SettingsState?> =
         combine(
-            settingsRepository.theme,
-            settingsRepository.unitSystem,
-            settingsRepository.keepScreenOn,
-            ::SettingsState,
-        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            combine(settingsRepository.theme, settingsRepository.unitSystem, ::Pair),
+            combine(settingsRepository.keepScreenOn, settingsRepository.showPlaces, ::Pair),
+            combine(settingsRepository.fuelRates, settingsRepository.car, ::Pair),
+            combine(settingsRepository.autoBackup, settingsRepository.lastBackup, ::Pair),
+        ) { (theme, unitSystem), (keepScreenOn, showPlaces), (fuelRates, car), (autoBackup, lastBackup) ->
+            SettingsState(theme, unitSystem, keepScreenOn, fuelRates, showPlaces, car, autoBackup, lastBackup)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setTheme(theme: AppTheme) {
         viewModelScope.launch { settingsRepository.setTheme(theme) }
@@ -58,6 +81,24 @@ class SettingsViewModel(
 
     fun setKeepScreenOn(keepScreenOn: Boolean) {
         viewModelScope.launch { settingsRepository.setKeepScreenOn(keepScreenOn) }
+    }
+
+    fun setFuelRates(rates: FuelRates?) {
+        viewModelScope.launch { settingsRepository.setFuelRates(rates) }
+    }
+
+    fun setShowPlaces(showPlaces: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowPlaces(showPlaces) }
+    }
+
+    fun setCar(car: Car?) {
+        viewModelScope.launch { carControl.choose(car) }
+    }
+
+    fun setAutoBackup(backup: AutoBackup?) {
+        viewModelScope.launch {
+            if (!autoBackups.set(backup)) messageChannel.send(BackupMessage.NoFolderAccess)
+        }
     }
 
     private val _isTransferring = MutableStateFlow(false)
@@ -96,7 +137,10 @@ class SettingsViewModel(
         fun factory(
             settingsRepository: SettingsRepository,
             fileTransfer: FileTransfer,
-        ): ViewModelProvider.Factory =
-            viewModelFactory { initializer { SettingsViewModel(settingsRepository, fileTransfer) } }
+            autoBackups: AutoBackups,
+            carControl: CarControl,
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer { SettingsViewModel(settingsRepository, fileTransfer, autoBackups, carControl) }
+        }
     }
 }

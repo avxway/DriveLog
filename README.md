@@ -6,6 +6,23 @@ tracking, no Google Play Services.
 > **Early version.** DriveLog has been tested on emulators, but not yet on a real drive. Please don't
 > rely on it for anything important, and [report what goes wrong](https://github.com/avxway/DriveLog/issues).
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/record.webp" width="200" alt="Speed of 47 km/h inside a yellow arc, with distance, time and the Pause and Stop buttons"><br>Record</td>
+    <td align="center"><img src="docs/screenshots/history.webp" width="200" alt="List of trips by day, each with the outline of its route"><br>History</td>
+    <td align="center"><img src="docs/screenshots/trip.webp" width="200" alt="Route on a map, colored by speed, above the numbers of the trip"><br>Trip</td>
+    <td align="center"><img src="docs/screenshots/charts.webp" width="200" alt="Charts of the speed and the elevation during a trip"><br>Charts</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/stats.webp" width="200" alt="Distance of this week and a bar chart of the last weeks"><br>Stats</td>
+    <td align="center"><img src="docs/screenshots/settings.webp" width="200" alt="Settings for units, fuel cost, place names and car Bluetooth"><br>Settings</td>
+    <td align="center"><img src="docs/screenshots/light.webp" width="200" alt="History in the light theme"><br>Light theme</td>
+    <td align="center"><img src="docs/screenshots/widget.webp" width="200" alt="The home screen widget, ready to start and while recording"><br>Widget</td>
+  </tr>
+</table>
+
+The trips in the pictures are made up.
+
 ## What it does
 
 - Records speed, distance, time and route with the phone's own GPS, also with the screen off. The Record page

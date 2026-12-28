@@ -24,6 +24,7 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayerPadding
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
@@ -88,6 +89,8 @@ fun TimeChart(
                             HorizontalAxis.ItemPlacer.aligned(spacing = { labelSpacing })
                         },
                     ),
+                    // Room for half a label, or the last one is cut off if it is close to the end.
+                    layerPadding = { CartesianLayerPadding(unscalableEnd = 14.dp) },
                     marker = rememberChartMarker { target ->
                         val value = (target as LineCartesianLayerMarkerTarget).points.first().entry.y
                         "${formatSeconds(target.x)}  ·  ${value.roundToInt()} $unit"
